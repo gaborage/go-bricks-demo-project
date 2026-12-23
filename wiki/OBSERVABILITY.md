@@ -114,15 +114,15 @@ make docker-up-newrelic    # For New Relic
 
 ## Log Collection Architecture
 
-With OTLP export on, logs go from the app to Grafana Alloy (port 4317) and on to Loki. Two settings gate it: `observability.enabled`, which `config.development.yaml` leaves off, and `observability.logs.endpoint`, which the framework defaults to `stdout`. So the variables in the [Runtime Tour](CODE_TOUR.md#runtime-tour-15-20-minutes) export traces and metrics but not logs. To export logs too, add:
+With OTLP export on, logs go from the app to Grafana Alloy (port 4317) and on to Loki. Two settings gate it: `observability.enabled`, which `config.development.yaml` leaves off, and `observability.logs.endpoint`, which the framework defaults to `stdout`. So the variables in the [Runtime Tour](CODE_TOUR.md#runtime-tour-15-20-minutes) export traces and metrics but not logs. To export logs too, export these before the Runtime Tour command:
 
 ```bash
-OBSERVABILITY_LOGS_ENDPOINT=localhost:4317 OBSERVABILITY_LOGS_PROTOCOL=grpc OBSERVABILITY_LOGS_INSECURE=true
+export OBSERVABILITY_LOGS_ENDPOINT=localhost:4317 OBSERVABILITY_LOGS_PROTOCOL=grpc OBSERVABILITY_LOGS_INSECURE=true
 ```
 
 `logs.insecure` does not inherit from the trace setting, so it must be set for the plaintext local collector.
 
-Alloy sets the Loki labels from the resource attributes and the level: `service_name`, `level`, `log_type` (`action` for HTTP summaries, `trace` for application logs), `service_instance_id` and `deployment_environment`.
+Filter on the `service_name` and `level` labels, as the dashboards do. The framework also marks each record with `log.type` (`action` for HTTP summaries, `trace` for application logs), but as a log-record attribute. The Alloy config looks for it among the resource attributes, so it does not become a `log_type` label.
 
 ## Querying Logs in Grafana
 
