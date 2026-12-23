@@ -253,7 +253,7 @@ services:
 
   # Loki - log aggregation database (local stack only)
   # Receives logs via OTLP from OTel Collector (dual-mode logging)
-  # - Action logs (log.type="action"): 100% sampled HTTP request summaries
+  # - Action logs (log.type="action"): 100% sampled HTTP request and consumed-message summaries
   # - Trace logs (log.type="trace"): WARN+ application debug logs (~95% volume reduction)
   loki:
     image: grafana/loki:3.7.8

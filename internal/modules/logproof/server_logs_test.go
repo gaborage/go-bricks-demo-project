@@ -29,7 +29,7 @@ const basePath = "/api/v1"
 // TestFrameworkLinesThroughARealServer boots a real go-bricks server on a
 // loopback port with the module's routes, sends one request per behavior, and
 // reads back the JSON lines the framework logger wrote. It needs no
-// infrastructure, so CI proves C73.29, C73.31 and C73.33 on every run;
+// infrastructure, so CI proves C73.29, C73.31, C73.33 and C73.37 on every run;
 // make log-correlation-demo proves the same against the full app.
 func TestFrameworkLinesThroughARealServer(t *testing.T) {
 	lines := runRequests(t)
@@ -71,14 +71,12 @@ func TestFrameworkLinesThroughARealServer(t *testing.T) {
 	})
 
 	t.Run("Panic recovered carries the route and the request's correlation", func(t *testing.T) {
-		// The client got a 500 (runRequests checks it). The access line's status and
-		// level are deliberately not asserted: at this pin the recover middleware
-		// runs inside the request logger, so the access line is written from the
-		// uncommitted response (http.response.status_code=200, level=info, the
-		// recovered error in its error field) before echo's error handler writes
-		// the 500. Only its masked path and request id are
-		// pinned here.
+		// The client got a 500 (runRequests checks it), and the access line records
+		// that status, not the uncommitted 200 (C73.37).
 		access := accessLine(t, lines, basePath+handlers.PanicPath)
+		assert.EqualValues(t, http.StatusInternalServerError, access["http.response.status_code"])
+		assert.Equal(t, "error", str(access, "level"))
+		assert.Equal(t, "ERROR", str(access, "result_code"))
 		assert.Equal(t, basePath+"/__sim/observability/panic/REDACTED", str(access, "url.path"))
 		requestID := str(access, "request_id")
 		require.NotEmpty(t, requestID)

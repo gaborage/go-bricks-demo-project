@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # scripts/log-correlation-demo.sh
 #
-# Proof for three always-on go-bricks logging behaviors (go-bricks main
-# 0eb5f27f, C73.29-C73.33), read off the JSON log of a real app instance:
+# Proof for four always-on go-bricks logging behaviors (go-bricks v0.73.0,
+# C73.29-C73.37), read off the JSON log of a real app instance:
 #
 #   C73.29 (ADR-167) — inbound paths render from the matched route template.
 #          The access line's url.path and message print every path parameter as
@@ -14,6 +14,8 @@
 #          HandlerContext.EscalateSeverity, keeps the request's access line and
 #          raises it to level=warn result_code=WARN; a plaintext POST to a JOSE
 #          route writes an access line with status 415 at level=warn.
+#   C73.37 — the access line of a panicking request records the 500 the client
+#          received, at level=error result_code=ERROR.
 #
 # The script builds nothing itself (the make target builds first). It boots its
 # OWN app instance on APP_PORT with JSON logs written to a file, sends one
@@ -243,9 +245,9 @@ check "escalate route answers 200" "200" "$STATUS"
 check "EscalateSeverity: access line level=warn" "warn" "$(access_field "$RID" level)"
 check "EscalateSeverity: access line result_code=WARN" "WARN" "$(access_field "$RID" result_code)"
 
-# --- 3. Panic recovered correlation (C73.31) ------------------------------
+# --- 3. Panic recovered correlation (C73.31, C73.37) ----------------------
 
-section "3/5  Panic recovered correlation (C73.31)"
+section "3/5  Panic recovered correlation (C73.31, C73.37)"
 
 PANIC_TOKEN="4111$(printf '%06d%06d' $((RANDOM % 1000000)) $((RANDOM * 41 % 1000000)))"
 send GET "$SIM/panic/$PANIC_TOKEN"
@@ -255,9 +257,9 @@ check "Panic recovered http.route is the template" "$SIM/panic/:token" "$(line_f
 check "Panic recovered request_id = X-Request-ID" "$RID" "$(line_field "$RID" "Panic recovered" request_id)"
 check "Panic recovered correlation_id = X-Request-ID" "$RID" "$(line_field "$RID" "Panic recovered" correlation_id)"
 check "panic access line url.path masks the token" "$SIM/panic/REDACTED" "$(access_field "$RID" url.path)"
-# Not asserted: at this pin the access line of a recovered panic is written
-# before the error handler answers 500, so it reads the uncommitted status.
-echo "note  panic access line reads status=$(access_field "$RID" http.response.status_code) level=$(access_field "$RID" level) (client got $STATUS)"
+check "panic access line status 500 (C73.37)" "500" "$(access_field "$RID" http.response.status_code)"
+check "panic access line level=error (C73.37)" "error" "$(access_field "$RID" level)"
+check "panic access line result_code=ERROR (C73.37)" "ERROR" "$(access_field "$RID" result_code)"
 
 # --- 4. JOSE plaintext 415 (C73.33) ---------------------------------------
 

@@ -86,11 +86,12 @@ access line, unheld or not.
 a tenant read from the path. A well-formed but unknown `X-Tenant-ID` is written
 as is, and the request reaches its handler, where any per-tenant accessor
 (`deps.DB(ctx)` and the like) fails with an unknown-tenant error. The demo shows
-this as the framework behaves at this pin and does not paper over it.
+this as the framework behaves at v0.75.0 and does not paper over it.
 
-**`auth.TenantClaim` checks form only too, so the module adds existence.** A
-signed token naming a tenant the deployment does not hold would otherwise
-publish that tenant. The family's `TenantFunc` is `heldTenantClaim`
+**An unheld tenant claim answers 403, by the module's choice.** Since v0.73.0 the
+framework refuses a tenant the store does not hold in a family itself (ADR-172),
+with a bodyless 400. The module's own check runs first and keeps the 403; the
+framework's stays behind it as a backstop. The family's `TenantFunc` is `heldTenantClaim`
 ([tenant.go](../internal/modules/partnerportal/tenant.go)): it calls
 `auth.TenantClaim("tenant")`, passes its errors through unchanged, and refuses an
 unheld id with an error wrapping `multitenant.ErrTenantResolutionFailed`, which

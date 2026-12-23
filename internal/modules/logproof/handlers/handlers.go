@@ -83,7 +83,8 @@ func (h *Handler) Escalate(_ TokenRequest, ctx server.HandlerContext) (*ProofRes
 
 // Panic panics with a constant value. The framework recovers it, answers 500
 // and logs Panic recovered with http.route, request_id and correlation_id
-// (C73.31); the access line prints the masked path (C73.29).
+// (C73.31); the access line prints the masked path (C73.29) and the 500 the client
+// received, at level=error (C73.37).
 func (h *Handler) Panic(_ TokenRequest, _ server.HandlerContext) (*ProofResponse, server.IAPIError) {
 	panic(PanicMessage)
 }

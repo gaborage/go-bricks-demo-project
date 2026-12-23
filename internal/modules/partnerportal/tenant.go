@@ -19,10 +19,10 @@ var errTenantNotHeld = fmt.Errorf("partnerportal: tenant claim names a tenant th
 // heldTenantClaim is auth.TenantClaim plus an existence check.
 //
 // auth.TenantClaim checks the claim's form only: present, a string, inside the
-// tenant-ID grammar. A signed token naming a tenant this deployment does not hold
-// would otherwise publish that tenant, and every per-tenant accessor would fail later
-// with an unknown-tenant error. The tenant seat's path check (ADR-170) does not reach
-// a family, which skips the seat, so the family asks the same store itself.
+// tenant-ID grammar. Since go-bricks v0.73.0 the framework refuses an unheld tenant in
+// a family itself (ADR-172), with a bodyless 400. This check runs first and keeps the
+// 403 this API documents: the caller authenticated, but its token names a tenant it
+// cannot use here. The framework's check stays behind it as a backstop.
 //
 // TenantClaim's own errors pass through unchanged: a missing Principal stays a plain
 // error (a wiring fault the framework answers 500), and a missing or malformed claim

@@ -94,12 +94,12 @@ Explore the code in this order:
     - `module.go` registers its routes only when the opt-in `custom.logproof.enabled` (env `CUSTOM_LOGPROOF_ENABLED`) is true **and** `deps.Config.App.IsDevelopment()`, because one of them panics on purpose and development is the framework default and the Dockerfile's `APP_ENV`, so the environment alone is no guard
     - `handlers/handlers.go` holds the three `/__sim/observability/...` routes, each tagged `"simulator"`; the WARN handler copies `X-Request-ID` onto its own line, since the framework stamps `request_id` only on its own lines
     - `server_logs_test.go` boots a real `server.New` on a loopback port, captures its JSON log and asserts the masked `url.path`, the escalated access lines and the `Panic recovered` correlation, with no infrastructure
-    - `make log-correlation-demo` ([scripts/log-correlation-demo.sh](../scripts/log-correlation-demo.sh)) proves the same against the full app (see [Masked Paths and Correlated Framework Lines](SHOWCASE_PATTERNS.md#masked-paths-and-correlated-framework-lines-go-bricks-main-0eb5f27f))
+    - `make log-correlation-demo` ([scripts/log-correlation-demo.sh](../scripts/log-correlation-demo.sh)) proves the same against the full app (see [Masked Paths and Correlated Framework Lines](SHOWCASE_PATTERNS.md#masked-paths-and-correlated-framework-lines-go-bricks-v0730))
 
 16. **[cmd/tenant-family-demo/](../cmd/tenant-family-demo/main.go)** + **[internal/modules/partnerportal/](../internal/modules/partnerportal/)** - Multi-tenant binary (tenant-owned route families, no infrastructure)
     - `main.go` boots `app.NewWithOptions` with its own `ConfigLoader` over [cmd/tenant-family-demo/config.yaml](../cmd/tenant-family-demo/config.yaml) and the shared simulator veto from [internal/routepolicy](../internal/routepolicy/policy.go)
     - `partnerportal/module.go` branches on `deps.Config.Multitenant.Enabled`: off, it registers nothing; on, it mounts the `/partner/v2` family with `server.TenantOwnedGroup`, two seat routes and the token simulator
-    - `partnerportal/tenant.go` wraps `auth.TenantClaim` with a `HasTenant` existence check, since the claim helper checks form only
+    - `partnerportal/tenant.go` wraps `auth.TenantClaim` with a `HasTenant` existence check, so an unheld tenant answers 403 instead of the framework's 400
     - `cmd/tenant-family-demo/main_test.go` boots the App in-process up to the route-table hook to prove trespass and global-middleware refusals
     - `make tenant-family-demo` ([scripts/tenant-family-demo.sh](../scripts/tenant-family-demo.sh)) runs every behavior against a real instance (see [Tenant-Owned Route Families](SHOWCASE_PATTERNS.md#tenant-owned-route-families-separate-multi-tenant-binary))
 
