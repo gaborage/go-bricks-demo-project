@@ -92,8 +92,10 @@ None. Reinstall the migration CLI with `make migrate-multitenant-install`.
 1. Check `MESSAGING_BROKER_URL` and `MESSAGING_STREAMS_URI`: percent-encode
    reserved characters in the password and vhost. A bad value stops startup.
 2. With `OBSERVABILITY_ENABLED=true`, set `OBSERVABILITY_SERVICE_NAME`. If the
-   current pod logs `Failed to initialize observability, using no-op provider`, the
-   next deploy will not start until that config is fixed.
+   current pod logs `Failed to initialize observability, using no-op provider` with
+   an error starting `invalid observability config:`, the next deploy will not start
+   until that config is fixed. Other errors on that line, such as a failed exporter
+   setup, still only disable telemetry.
 3. With gRPC export and `OBSERVABILITY_ENVIRONMENT` set to anything but
    `development`, set `OBSERVABILITY_TRACE_EXPORT_TIMEOUT=10s` and
    `OBSERVABILITY_METRICS_EXPORT_TIMEOUT=10s` to keep the old bound. Unset, an
