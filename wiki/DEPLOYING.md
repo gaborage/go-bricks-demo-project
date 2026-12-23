@@ -121,7 +121,8 @@ commented out:
   over OTLP. `OBSERVABILITY_SERVICE_NAME` is required with it: since go-bricks
   v0.75.0 a missing name or any other invalid observability value fails startup.
 - `OBSERVABILITY_TRACE_EXPORT_TIMEOUT` and `OBSERVABILITY_METRICS_EXPORT_TIMEOUT`:
-  outside development they default to 60s, and since v0.75.0 that bounds gRPC
+  they default to 60s when `OBSERVABILITY_ENVIRONMENT` is set to anything but
+  `development` (`APP_ENV` does not count), and since v0.75.0 that bounds gRPC
   exports too (it was 10s). Set `10s` to keep the old bound when the collector
   is down.
 - `OBSERVABILITY_SHUTDOWN_TIMEOUT`: the final telemetry flush, 5s by default,

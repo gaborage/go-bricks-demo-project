@@ -94,7 +94,8 @@ None. Reinstall the migration CLI with `make migrate-multitenant-install`.
 2. With `OBSERVABILITY_ENABLED=true`, set `OBSERVABILITY_SERVICE_NAME`. If the
    current pod logs `Failed to initialize observability, using no-op provider`, the
    next deploy will not start until that config is fixed.
-3. With gRPC export, set `OBSERVABILITY_TRACE_EXPORT_TIMEOUT=10s` and
+3. With gRPC export and `OBSERVABILITY_ENVIRONMENT` set to anything but
+   `development`, set `OBSERVABILITY_TRACE_EXPORT_TIMEOUT=10s` and
    `OBSERVABILITY_METRICS_EXPORT_TIMEOUT=10s` to keep the old bound. Unset, an
    export to a dead collector now blocks for up to 60s.
 4. Remove `OTEL_EXPORTER_OTLP_*TIMEOUT`, `OTEL_GO_X_CARDINALITY_LIMIT` and an empty
