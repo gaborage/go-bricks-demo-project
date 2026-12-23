@@ -15,6 +15,8 @@ not reach it. The previous record is
   observability config now stop the app.
 - **Logs say more.** A panic's access line records the 500, each consumed message
   writes one action record, and context-bound lines carry the request's ids.
+- **One feature adopted:** the framework's correlation ids replace a hand-copied
+  request id in the logproof module.
 
 ## Version path
 
@@ -69,6 +71,9 @@ variable when comparing performance runs.
 
 ## Features
 
+- **Adopted, C75.24:** `logger.WithContext` writes `correlation_id` and `action_id`.
+  The logproof WARN handler no longer copies `X-Request-ID` by hand, and its test
+  and demo script join on `correlation_id`.
 - **Skipped, nothing hand-written to replace:** `ForUpdateSkipLocked`,
   `messaging.DeathCount`, `config.ValidateResolver`, the PostgreSQL test container
   settings, the OTLP attempt timeouts.

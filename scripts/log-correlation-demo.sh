@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # scripts/log-correlation-demo.sh
 #
-# Proof for four always-on go-bricks logging behaviors (go-bricks v0.73.0,
-# C73.29-C73.37), read off the JSON log of a real app instance:
+# Proof for five always-on go-bricks logging behaviors (go-bricks v0.73.0,
+# C73.29-C73.37, and v0.75.0, C75.24), read off the JSON log of a real app instance:
 #
 #   C73.29 (ADR-167) — inbound paths render from the matched route template.
 #          The access line's url.path and message print every path parameter as
@@ -16,6 +16,8 @@
 #          route writes an access line with status 415 at level=warn.
 #   C73.37 — the access line of a panicking request records the 500 the client
 #          received, at level=error result_code=ERROR.
+#   C75.24 (go-bricks v0.75.0) — a line written through logger.WithContext
+#          carries the request's correlation_id and action_id.
 #
 # The script builds nothing itself (the make target builds first). It boots its
 # OWN app instance on APP_PORT with JSON logs written to a file, sends one
@@ -146,6 +148,15 @@ line_field() {
         -r --arg rid "$1" --arg m "$2" --arg f "$3"
 }
 
+# bound_field REQUEST_ID MESSAGE FIELD — like line_field, for a line the app wrote
+# through logger.WithContext: it carries correlation_id, not request_id (C75.24).
+bound_field() {
+    jq_log '[.[] | select(.correlation_id == $rid and .message == $m)]
+            | if length == 1 then (.[0][$f] // "<null>" | tostring)
+              elif length == 0 then "<none>" else "<many>" end' \
+        -r --arg rid "$1" --arg m "$2" --arg f "$3"
+}
+
 # send METHOD PATH [curl args...] — sets STATUS and RID (the response's
 # X-Request-ID). The access line (log.type=action) is written after the
 # response, and a handler WARN for the same request id comes before it, so wait
@@ -228,12 +239,15 @@ check "unmatched access line url.path is the bare token" "REDACTED" "$(access_fi
 
 # --- 2. handler WARN escalates the access line (C73.33) -------------------
 
-section "2/5  Handler WARN through the request context (C73.33)"
+section "2/5  Handler WARN through the request context (C73.33, C75.24)"
 
 WARN_TOKEN="4111$(printf '%06d%06d' $((RANDOM % 1000000)) $((RANDOM * 31 % 1000000)))"
 send GET "$SIM/warn/$WARN_TOKEN"
 check "warn route answers 200" "200" "$STATUS"
-check "handler WARN logged for the request" "warn" "$(line_field "$RID" "$WARN_MESSAGE" level)"
+check "handler WARN carries the request's correlation_id (C75.24)" "warn" "$(bound_field "$RID" "$WARN_MESSAGE" level)"
+ACTION_ID="$(access_field "$RID" action_id)"
+check "access line has an action_id" "yes" "$([[ "$ACTION_ID" == "<"* || -z "$ACTION_ID" ]] && echo no || echo yes)"
+check "handler WARN action_id = the access line's (C75.24)" "$ACTION_ID" "$(bound_field "$RID" "$WARN_MESSAGE" action_id)"
 check "access line kept, level=warn" "warn" "$(access_field "$RID" level)"
 check "access line result_code=WARN" "WARN" "$(access_field "$RID" result_code)"
 check "access line status 200" "200" "$(access_field "$RID" http.response.status_code)"

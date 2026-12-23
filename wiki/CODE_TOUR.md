@@ -92,7 +92,7 @@ Explore the code in this order:
 
 15. **[internal/modules/logproof/](../internal/modules/logproof/)** - Logproof module (masked paths and correlated framework lines, off by default)
     - `module.go` registers its routes only when the opt-in `custom.logproof.enabled` (env `CUSTOM_LOGPROOF_ENABLED`) is true **and** `deps.Config.App.IsDevelopment()`, because one of them panics on purpose and development is the framework default and the Dockerfile's `APP_ENV`, so the environment alone is no guard
-    - `handlers/handlers.go` holds the three `/__sim/observability/...` routes, each tagged `"simulator"`; the WARN handler copies `X-Request-ID` onto its own line, since the framework stamps `request_id` only on its own lines
+    - `handlers/handlers.go` holds the three `/__sim/observability/...` routes, each tagged `"simulator"`; the WARN handler logs through `logger.WithContext`, which puts the request's `correlation_id` and `action_id` on its line
     - `server_logs_test.go` boots a real `server.New` on a loopback port, captures its JSON log and asserts the masked `url.path`, the escalated access lines and the `Panic recovered` correlation, with no infrastructure
     - `make log-correlation-demo` ([scripts/log-correlation-demo.sh](../scripts/log-correlation-demo.sh)) proves the same against the full app (see [Masked Paths and Correlated Framework Lines](SHOWCASE_PATTERNS.md#masked-paths-and-correlated-framework-lines-go-bricks-v0730))
 
