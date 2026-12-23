@@ -334,7 +334,7 @@ version and no key these hops touch. There is no Helm chart.
   sealed publish and its delivery are not covered here.
 - The boot logged no ERROR line. Its one WARN was the expected development CORS
   wildcard notice, and `Messaging topology redeclared on new channel` appeared
-  once with `channel_generation` 1, the benign boot case CLAUDE.md describes.
+  once with `channel_generation` 1, the benign boot case [TROUBLESHOOTING.md](TROUBLESHOOTING.md) describes.
 - The relay's first `Job 'outbox-relay' window summary` line arrived at the 5m
   boundary at INFO: `job.state` `clean`, 24 runs, none failing, with the
   `outbox.relay.*` counts on the line. It is the first time C72.30's window line

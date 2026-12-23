@@ -2,8 +2,8 @@
 
 This record covers the upgrade through v0.70.0, v0.71.0 and v0.71.1. It lists
 the changes that reach this demo, the decision taken for each, and what an
-operator must do before deploying. This hop adds no CLAUDE.md "Common
-Troubleshooting" entry: the startup refusals an env var can trigger are
+operator must do before deploying. This hop adds no
+[TROUBLESHOOTING.md](TROUBLESHOOTING.md) entry: the startup refusals an env var can trigger are
 described in the operator tables below. The previous record is
 [GOBRICKS_V069_UPGRADE.md](GOBRICKS_V069_UPGRADE.md).
 
@@ -140,7 +140,7 @@ there is nothing to opt into.
 | Item | Decision | Before deploy |
 |------|----------|---------------|
 | Config keys | None added or changed. | None. Run the gates with `GOWORK=off`. |
-| Observability | No block, so the export is off. | Turning it on (CLAUDE.md runtime tour) exercises echo-otel/v5. HTTP server series start fresh at the upgrade. |
+| Observability | No block, so the export is off. | Turning it on ([runtime tour](CODE_TOUR.md#runtime-tour-15-20-minutes)) exercises echo-otel/v5. HTTP server series start fresh at the upgrade. |
 | `server.timeout.shutdown` | Not set: the default 10s applies. | None. |
 | `server.trustedproxies` | Not set. | None: plain http on loopback. |
 
@@ -183,8 +183,8 @@ CLIs.
 
 ## Follow-up recommendations
 
-- **Document per-service inbox dedup** (#1877) in the CLAUDE.md Sealed
-  Messages section: a second inbox-deduped consumer of `payment-events` in this
+- **Document per-service inbox dedup** (#1877) in the Sealed
+  Messages section of [SHOWCASE_PATTERNS.md](SHOWCASE_PATTERNS.md): a second inbox-deduped consumer of `payment-events` in this
   service would be skipped silently.
 - **Add an optional `SERVER_TRUSTEDPROXIES` row** to
   [DEPLOYING.md](DEPLOYING.md).

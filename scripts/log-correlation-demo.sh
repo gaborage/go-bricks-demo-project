@@ -41,7 +41,7 @@
 #
 # Trace ids: config.development.yaml leaves the OTLP export off, so no request
 # has a valid span context and trace_id/span_id are absent from these lines by
-# design. Boot with the OBSERVABILITY_* variables in CLAUDE.md's runtime tour to
+# design. Boot with the OBSERVABILITY_* variables in wiki/CODE_TOUR.md's runtime tour to
 # see them.
 
 set -euo pipefail

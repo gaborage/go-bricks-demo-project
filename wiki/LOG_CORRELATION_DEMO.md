@@ -66,7 +66,7 @@ line is written before the error handler answers 500. It reads status 200 at
 
 `trace_id`/`span_id` are not checked: `config.development.yaml` leaves the OTLP
 export off, so no request has a valid span context. Boot with the
-`OBSERVABILITY_*` variables from CLAUDE.md's runtime tour to see them.
+`OBSERVABILITY_*` variables from the [runtime tour](CODE_TOUR.md#runtime-tour-15-20-minutes) to see them.
 
 ## Repointing log queries
 
