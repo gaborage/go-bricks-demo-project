@@ -416,8 +416,9 @@ Everything below ran at `4cacc99c` and was not re-run at `0eb5f27f`.
 
 Re-pin to the `v0.73.0` tag once it is published. Expected work: `go get
 github.com/gaborage/go-bricks@v0.73.0` and `go mod tidy` with `GOWORK=off`; set
-`GO_BRICKS_REF` to `v0.73.0`; change the pseudo-version literals in CLAUDE.md
-and the README and the `0eb5f27f` mentions in CLAUDE.md and
+`GO_BRICKS_REF` to `v0.73.0`; change the pseudo-version literals in CLAUDE.md,
+`wiki/SHOWCASE_PATTERNS.md` and the README and the `0eb5f27f` mentions in CLAUDE.md,
+`wiki/SHOWCASE_PATTERNS.md` and
 `scripts/consumer-readiness-demo.sh` back to the tag; list what the tag adds past
 `0eb5f27f` (`git log 0eb5f27f..v0.73.0` in the framework) and judge each new E73
 atom; and add a hop to this record.

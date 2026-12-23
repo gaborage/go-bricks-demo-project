@@ -22,8 +22,11 @@ scenarios whose results need more than their script's header to read, one
 section each. The products scenarios behind `loadtest-smoke`, `loadtest-crud`,
 `loadtest-read`, `loadtest-ramp`, `loadtest-spike` and `loadtest-sustained` are
 described in the header comment of their script under `loadtests/`, and the
-knobs that tune them (database pool size, rate limit, slow-query threshold) are
-listed under "Performance tuning" in CLAUDE.md's Load Testing section.
+knobs that tune them are in `config.development.yaml`:
+
+- Database pool: `database.pool.max.connections`
+- Rate limiting: `app.rate.limit` and `app.rate.burst`
+- Slow query detection: `database.query.slow.threshold`
 
 To compare framework versions with each other (controls, run order,
 statistics and abort criteria, plus the `cmd/perf-report` generator), see

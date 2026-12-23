@@ -2,8 +2,8 @@
 
 This record covers the upgrade through v0.68.0 and v0.69.0. It lists the
 changes that reach this demo, the decision taken for each, and what an operator
-must do before deploying. Symptoms and fixes are in the CLAUDE.md "Common
-Troubleshooting" section; this page records **decisions**. The previous record
+must do before deploying. Symptoms and fixes are in
+[TROUBLESHOOTING.md](TROUBLESHOOTING.md); this page records **decisions**. The previous record
 is [GOBRICKS_V067_UPGRADE.md](GOBRICKS_V067_UPGRADE.md). Later feature commits
 append to [Adopted](#adopted).
 

@@ -29,7 +29,7 @@ This repository is the public GoBricks showcase. It exists so external engineers
 - **SOLID** → Encapsulate behavior behind narrow interfaces (see `internal/modules/products/repository/repository.go`) so services remain testable and swappable.
 - **Fail Fast** → Abort startup when initialization misbehaves (`cmd/api/main.go` uses fatal logging for module registration failures).
 - **DRY** → Share cross-cutting capabilities via bricks in `internal/modules/shared` instead of copy-pasting helpers.
-- **CQS** → Split reads and writes where clarity improves (`internal/modules/products/http` handlers call query and command-specific service methods).
+- **CQS** → Split reads and writes where clarity improves (`internal/modules/products/handlers` handlers call query and command-specific service methods).
 - **KISS** → Prefer the defaults that GoBricks provides before layering additional frameworks or wrappers.
 - **YAGNI** → Only build flows the showcase actively demonstrates today; defer speculative features to ADRs before investing.
 
@@ -51,7 +51,7 @@ This repository is the public GoBricks showcase. It exists so external engineers
 ## Onboarding Workflow
 - **Bootstrap:** `make check-deps` then `make dev` to spin up PostgreSQL, RabbitMQ, and apply migrations.
 - **Run the API:** `make run`, then exercise health and product endpoints (`scripts/test-products-api.sh`).
-- **Inspect Telemetry:** Follow `wiki/PROMETHEUS_GRAFANA_SETUP.md` to explore metrics and traces emitted by the demo.
+- **Inspect Telemetry:** Follow `wiki/OBSERVABILITY.md` to explore metrics and traces emitted by the demo.
 - **Quality Gate:** Before pushing, run `make check` (fmt + lint + tests) so visitors always land on a green main branch.
 
 ## Engineering Principles (Go & Architecture Mindset)
@@ -63,7 +63,7 @@ This repository is the public GoBricks showcase. It exists so external engineers
 - **Documentation:** Just enough for others to understand quickly, examples over exhaustive docs
 
 ## Showcase Playbook
-- **Code Tour:** Start at `cmd/api/main.go`, then explore module wiring in `internal/modules/products/module.go`, HTTP handlers in `internal/modules/products/http`, the repository implementation in `internal/modules/products/repository`, and shared bricks under `internal/modules/shared`.
+- **Code Tour:** Start at `cmd/api/main.go`, then explore module wiring in `internal/modules/products/module.go`, HTTP handlers in `internal/modules/products/handlers`, the repository implementation in `internal/modules/products/repository`, and shared bricks under `internal/modules/shared`.
 - **Runtime Tour:** Use `make dev` + `make run`, hit the sample endpoints, review emitted traces/logs, and inspect generated metrics/dashboards to see GoBricks observability out of the box.
 
 ## Contribution Workflow

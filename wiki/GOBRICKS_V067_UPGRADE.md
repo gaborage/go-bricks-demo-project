@@ -3,7 +3,7 @@
 This record covers the upgrade through v0.65.0, v0.66.0 and v0.67.0. For each
 environment it lists the runtime changes that reach this demo, the decision
 taken, and what an operator must do before deploying. Symptoms and fixes are in
-the CLAUDE.md "Common Troubleshooting" section; this page records **decisions**.
+[TROUBLESHOOTING.md](TROUBLESHOOTING.md); this page records **decisions**.
 Later feature commits append to [Adopted features](#adopted-features).
 
 ## At a glance

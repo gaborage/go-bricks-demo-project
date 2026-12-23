@@ -537,7 +537,7 @@ docker-compose -f etc/docker/docker-compose.yml --env-file .env --profile newrel
 
 **Switch stacks:** From the repository root, run `docker-compose -f etc/docker/docker-compose.yml --env-file .env down` and start the other profile. (`make docker-down` also works, but it removes the volumes too.) Application auto-connects to `localhost:4317`.
 
-See [wiki/PROMETHEUS_GRAFANA_SETUP.md](wiki/PROMETHEUS_GRAFANA_SETUP.md) for details.
+See [wiki/OBSERVABILITY.md](wiki/OBSERVABILITY.md) for details.
 
 ## Testing
 
@@ -560,8 +560,7 @@ make loadtest-topology-repair  # Delete both AMQP exchanges under load (~2.5 min
 
 See [wiki/LOAD_TESTING.md](wiki/LOAD_TESTING.md) for running the scripts and the
 scenarios that need more than their script header. Each products scenario above
-is described in its script's header under `loadtests/`; CLAUDE.md's Load Testing
-section lists the pool, rate-limit and slow-query tuning keys.
+is described in its script's header under `loadtests/`; that page also lists the pool, rate-limit and slow-query tuning keys.
 
 ### Exchange Loss Self-Repair
 As of go-bricks v0.67.0 an AMQP exchange deleted under the running app comes back
@@ -643,7 +642,7 @@ docker run --rm --network docker_app-network -p 127.0.0.1:8080:8080 \
   go-bricks-demo-project
 ```
 
-`docker_app-network` is the network `make docker-up` creates. Stop `make run` first, or publish another host port. Telemetry stays off, as under `make run`. To export it from the container, add the `OBSERVABILITY_*` variables from the [CLAUDE.md](CLAUDE.md) runtime tour, but set `OBSERVABILITY_TRACE_ENDPOINT` and `OBSERVABILITY_METRICS_ENDPOINT` to `grafana-alloy:4317` (local profile) or `otel-collector-newrelic:4317` (New Relic profile): inside the container `localhost:4317` is the container itself. The `HEALTHCHECK` requests `/api/v1/health` with the image's busybox `wget` and honours `SERVER_PORT` and `SERVER_PATH_BASE`, so `docker ps` reports `healthy` once the server is listening.
+`docker_app-network` is the network `make docker-up` creates. Stop `make run` first, or publish another host port. Telemetry stays off, as under `make run`. To export it from the container, add the `OBSERVABILITY_*` variables from the [runtime tour](wiki/CODE_TOUR.md#runtime-tour-15-20-minutes), but set `OBSERVABILITY_TRACE_ENDPOINT` and `OBSERVABILITY_METRICS_ENDPOINT` to `grafana-alloy:4317` (local profile) or `otel-collector-newrelic:4317` (New Relic profile): inside the container `localhost:4317` is the container itself. The `HEALTHCHECK` requests `/api/v1/health` with the image's busybox `wget` and honours `SERVER_PORT` and `SERVER_PATH_BASE`, so `docker ps` reports `healthy` once the server is listening.
 
 ### Adding a Module
 
@@ -755,11 +754,15 @@ curl http://localhost:8080/api/v1/analytics/views/test-id
 
 ## Documentation
 
-- **[CLAUDE.md](CLAUDE.md)** - Complete developer guide
+- **[wiki/CODE_TOUR.md](wiki/CODE_TOUR.md)** - Guided tour of the code and the running app
+- **[wiki/SHOWCASE_PATTERNS.md](wiki/SHOWCASE_PATTERNS.md)** - How each go-bricks capability is used here, with its proof command
+- **[wiki/TROUBLESHOOTING.md](wiki/TROUBLESHOOTING.md)** - Symptoms and fixes
+- **[wiki/API_ENDPOINTS.md](wiki/API_ENDPOINTS.md)** - Every route, by module
+- **[CLAUDE.md](CLAUDE.md)** - Rules for coding agents
 - **[FLYWAY_MIGRATIONS.md](FLYWAY_MIGRATIONS.md)** - Single-tenant Flyway walkthrough (Postgres + Oracle)
 - **[wiki/MULTI_TENANT_MIGRATION_DEMO.md](wiki/MULTI_TENANT_MIGRATION_DEMO.md)** - Schema-per-tenant migrations via `go-bricks-migrate`
 - **[wiki/LOAD_TESTING.md](wiki/LOAD_TESTING.md)** - Running the k6 scripts, plus per-scenario notes
-- **[wiki/PROMETHEUS_GRAFANA_SETUP.md](wiki/PROMETHEUS_GRAFANA_SETUP.md)** - Observability setup
+- **[wiki/OBSERVABILITY.md](wiki/OBSERVABILITY.md)** - Observability setup
 - **[etc/docker/README.md](etc/docker/README.md)** - Docker infrastructure
 
 ## Project Structure
