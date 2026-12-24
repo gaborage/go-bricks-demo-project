@@ -57,7 +57,7 @@ otelcol.processor.transform "add_resource_attrs" {
 // ============================================================================
 // This enables dual-mode logging by converting the log.type resource attribute
 // to a Loki label, allowing Grafana queries to filter by log type:
-//   - log_type="action": HTTP request summaries (100% sampled)
+//   - log_type="action": HTTP request and consumed-message summaries (100% sampled)
 //   - log_type="trace": Application debug logs (WARN+ only)
 otelcol.processor.attributes "logs" {
   // Map resource attributes to Loki labels

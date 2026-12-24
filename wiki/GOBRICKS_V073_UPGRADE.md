@@ -414,6 +414,9 @@ Everything below ran at `4cacc99c` and was not re-run at `0eb5f27f`.
 
 ## Open follow-up
 
+**Done:** the pin moved past the tag to v0.75.0, see
+[GOBRICKS_V075_UPGRADE.md](GOBRICKS_V075_UPGRADE.md). The original note:
+
 Re-pin to the `v0.73.0` tag once it is published. Expected work: `go get
 github.com/gaborage/go-bricks@v0.73.0` and `go mod tidy` with `GOWORK=off`; set
 `GO_BRICKS_REF` to `v0.73.0`; change the pseudo-version literals in CLAUDE.md,

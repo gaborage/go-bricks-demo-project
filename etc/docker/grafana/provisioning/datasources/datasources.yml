@@ -3,7 +3,7 @@
 #
 # Log Collection Architecture (Dual-Mode Logging):
 # Application → OTLP → OTel Collector → Loki
-#   - Action logs (log.type="action"): 100% sampled HTTP request summaries
+#   - Action logs (log.type="action"): 100% sampled HTTP request and consumed-message summaries
 #   - Trace logs (log.type="trace"): WARN+ application debug logs only
 #   - Promtail removed - using native OTLP ingestion
 

@@ -20,6 +20,8 @@ Symptoms and fixes, mostly from go-bricks upgrades. The per-upgrade decisions ar
 - [`/ready` Body Is Status Only (go-bricks v0.69.0)](#ready-body-is-status-only-go-bricks-v0690)
 - [Payment Authorize Returns 500 During a Topology Repair (go-bricks v0.69.0)](#payment-authorize-returns-500-during-a-topology-repair-go-bricks-v0690)
 - [Stream Consumer Closed Unexpectedly (go-bricks v0.69.0)](#stream-consumer-closed-unexpectedly-go-bricks-v0690)
+- [Observability Config Refused at Startup (go-bricks v0.75.0)](#observability-config-refused-at-startup-go-bricks-v0750)
+- [`/_sys` Answers 403 on Loopback (go-bricks v0.75.0)](#_sys-answers-403-on-loopback-go-bricks-v0750)
 - [Port Conflicts](#port-conflicts)
 - [Database Connection Pool Exhaustion](#database-connection-pool-exhaustion)
 - [Slow Query Performance](#slow-query-performance)
@@ -283,7 +285,7 @@ curl -s http://localhost:8080/_sys/health-debug | jq .data.components.messaging.
 # Symptom: a script that read any non-zero go-bricks-migrate exit as "a tenant
 # failed", or scraped "N tenants total, M failed", misreads the v0.67.0 CLI
 # (#1771/#1770, ADR-115). Rebuild the CLI after the pin moves:
-make migrate-multitenant-install   # builds Makefile GO_BRICKS_REF (0eb5f27fb6f4)
+make migrate-multitenant-install   # builds Makefile GO_BRICKS_REF (v0.75.0)
 # Exit codes: 0 clean; 1 fleet split (something was attempted and something
 # failed or was never attempted); 2 nothing attempted, no schema touched (empty
 # or failed tenant listing, unreadable tenant store, credential provider that
@@ -415,6 +417,28 @@ docker exec go-bricks-rabbitmq rabbitmqctl list_bindings source_name destination
 # shutdown offset flush (one WARN), so the restart replays from the last commit,
 # which the idempotent projection absorbs. Move any alert keyed on the stream
 # client's own "won't be reconnected" line to this ERROR.
+```
+
+## Observability Config Refused at Startup (go-bricks v0.75.0)
+
+```bash
+# Symptom: startup fails with "observability configuration is invalid".
+# Before v0.75.0 the same config logged a WARN ("Failed to initialize
+# observability, using no-op provider") and the app ran without telemetry.
+# Usual cause: export on without a service name. It is not taken from app.name.
+export OBSERVABILITY_ENABLED=true OBSERVABILITY_SERVICE_NAME=go-bricks-demo-project
+```
+
+## `/_sys` Answers 403 on Loopback (go-bricks v0.75.0)
+
+```bash
+# Symptom: /_sys/job or a debug endpoint answers 403 to a local caller.
+# With an empty scheduler.security.cidrallowlist, /_sys/job admits exactly
+# 127.0.0.1 and ::1, not the rest of 127.0.0.0/8. A loopback request that carries
+# a proxy header (X-Forwarded-*, X-Real-IP, Forwarded, Via) is refused too, with
+# the WARN "Loopback grant refused: request carries a relay marker".
+# Call it directly, without a local proxy:
+curl --noproxy '*' http://127.0.0.1:8080/api/v1/_sys/job
 ```
 
 ## Port Conflicts

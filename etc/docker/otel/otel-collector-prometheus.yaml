@@ -87,7 +87,7 @@ service:
 
     # Logs pipeline: OTLP receiver -> processors -> Loki exporter
     # ACTIVE: go-bricks exports dual-mode logs via OTLP (enabled in config.development.yaml)
-    # - Action logs (log.type="action"): 100% sampled HTTP request summaries
+    # - Action logs (log.type="action"): 100% sampled HTTP request and consumed-message summaries
     # - Trace logs (log.type="trace"): WARN+ application debug logs
     logs:
       receivers: [otlp]

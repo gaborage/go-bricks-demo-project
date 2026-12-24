@@ -69,7 +69,7 @@ go test -run TestProductServiceRecordsActivityOnCreate ./...   # One test
 
 ### Framework dependency
 
-`go.mod` pins go-bricks main commit `0eb5f27f` (`v0.72.1-0.20261106050221-0eb5f27fb6f4`), a v0.73.0 release candidate; re-pin to the tag once it is published. Decisions for each upgrade are in `wiki/GOBRICKS_V*_UPGRADE.md`.
+`go.mod` pins go-bricks v0.75.0. Decisions for each upgrade are in `wiki/GOBRICKS_V*_UPGRADE.md`.
 
 - Bump with `go get github.com/gaborage/go-bricks@<commit-or-tag>`. Never commit a `replace` directive.
 - To build against a sibling checkout, use `go work init . ../go-bricks`. `go.work` must stay untracked, because CI and clean clones have no such checkout. `GOWORK=off` returns to the pin.

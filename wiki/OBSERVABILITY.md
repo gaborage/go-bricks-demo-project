@@ -122,7 +122,9 @@ export OBSERVABILITY_LOGS_ENDPOINT=localhost:4317 OBSERVABILITY_LOGS_PROTOCOL=gr
 
 `logs.insecure` does not inherit from the trace setting, so it must be set for the plaintext local collector.
 
-Filter on the `service_name` and `level` labels, as the dashboards do. The framework also marks each record with `log.type` (`action` for HTTP summaries, `trace` for application logs), but as a log-record attribute. The Alloy config looks for it among the resource attributes, so it does not become a `log_type` label.
+Filter on the `service_name` and `level` labels, as the dashboards do. The framework also marks each record with `log.type` (`action` for one summary per HTTP request and, since go-bricks v0.75.0, one per consumed message; `trace` for application logs), but as a log-record attribute. The Alloy config looks for it among the resource attributes, so it does not become a `log_type` label. To count HTTP requests only, also require `http.route`: a consumed message's record has none. Each `payments.authorized` message now adds one exported record.
+
+Since v0.75.0 the database, messaging and cache managers log through the same export, so slow-query and reconnect lines reach Loki too. Keep `database.query.log.parameters` off outside development: with it on, bind values would reach the log backend.
 
 ## Querying Logs in Grafana
 

@@ -61,8 +61,8 @@ environments therefore run with the framework defaults:
 | `DATABASE_HOST`, `DATABASE_PORT`, `DATABASE_DATABASE`, `DATABASE_USERNAME`, `DATABASE_PASSWORD` | Default database. A non-empty password must be at least 8 bytes. |
 | `DATABASE_TLS_MODE`, `DATABASE_TLS_CA` | `require`, `verify-ca` or `verify-full`, and the CA file path. `DATABASE_TLS_CERT` / `DATABASE_TLS_KEY` for client certificates. |
 | `DATABASES_ANALYTICS_HOST`, `_PORT`, `_DATABASE`, `_USERNAME`, `_PASSWORD`, `_TLS_MODE`, `_TLS_CA` | The `analytics` named database, same rules. |
-| `MESSAGING_BROKER_URL` | AMQP broker, for example `amqps://user:pass@broker:5671/`. |
-| `MESSAGING_STREAMS_URI` | Native stream listener, for example `rabbitmq-stream+tls://user:pass@broker:5551/%2f`. The activity module declares streams, so startup fails without it. |
+| `MESSAGING_BROKER_URL` | AMQP broker, for example `amqps://user:pass@broker:5671/`. Percent-encode reserved characters: a URL that does not parse, or carries a raw `@` after the host, fails startup. |
+| `MESSAGING_STREAMS_URI` | Native stream listener, for example `rabbitmq-stream+tls://user:pass@broker:5551/%2f`. Same encoding rule. The activity module declares streams, so startup fails without it. |
 | `MESSAGING_STREAMS_ADDRESSRESOLVER_HOST`, `_PORT` | Only behind port mapping, NAT or a load balancer. Set both or neither. |
 | `KEYSTORE_KEYS_<NAME>_PUBLIC_VALUE`, `KEYSTORE_KEYS_<NAME>_PRIVATE_VALUE` | Base64 DER for each `<NAME>` below. |
 | `CORS_ORIGINS` | Comma-separated browser origins. Outside development, no value means no `Access-Control-Allow-Origin`. Not needed for server-to-server callers. |
@@ -118,7 +118,16 @@ commented out:
 - `OBSERVABILITY_ENABLED=true` with `OBSERVABILITY_SERVICE_NAME`,
   `OBSERVABILITY_TRACE_ENDPOINT` / `_PROTOCOL` / `_INSECURE` and
   `OBSERVABILITY_METRICS_ENDPOINT` / `_PROTOCOL` / `_INSECURE` to export telemetry
-  over OTLP.
+  over OTLP. `OBSERVABILITY_SERVICE_NAME` is required with it: since go-bricks
+  v0.75.0 a missing name or any other invalid observability value fails startup.
+- `OBSERVABILITY_TRACE_EXPORT_TIMEOUT` and `OBSERVABILITY_METRICS_EXPORT_TIMEOUT`:
+  they default to 60s when `OBSERVABILITY_ENVIRONMENT` is set to anything but
+  `development` (`APP_ENV` does not count), and since v0.75.0 that bounds gRPC
+  exports too (it was 10s). Set `10s` to keep the old bound when the collector
+  is down.
+- `OBSERVABILITY_SHUTDOWN_TIMEOUT`: the final telemetry flush, 5s by default,
+  inside `SERVER_TIMEOUT_SHUTDOWN` (10s). Raise both together, and keep the pod
+  grace period above them.
 
 ## Before the first start
 

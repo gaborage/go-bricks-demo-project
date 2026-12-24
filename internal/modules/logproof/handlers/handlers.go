@@ -17,10 +17,6 @@ const (
 	EscalatePath = "/__sim/observability/escalate/:token"
 	PanicPath    = "/__sim/observability/panic/:token"
 
-	// RequestIDHeader is the header the framework's request-id middleware sets
-	// on every response before the handler runs.
-	RequestIDHeader = "X-Request-ID"
-
 	// SimulatorTag is the tag internal/routepolicy requires on every /__sim/ route.
 	SimulatorTag = "simulator"
 
@@ -61,15 +57,13 @@ func NewHandler(l logger.Logger) *Handler {
 // request's access line to level=warn result_code=WARN (go-bricks C73.33)
 // instead of dropping it.
 //
-// A consumer line gets trace_id/span_id from WithContext under a valid span,
-// but no request id: the framework stamps request_id and correlation_id only on
-// its own lines. The handler copies the response's X-Request-ID (set by the
-// request-id middleware before any handler runs) so this line joins its access
-// line on the same key, and logs the route template, never the path.
+// WithContext writes correlation_id (the response's X-Request-ID) and action_id
+// on the line (go-bricks C75.24), plus trace_id/span_id under a valid span, so it
+// joins its access line with no id copied by hand. It logs the route template,
+// never the path.
 func (h *Handler) Warn(_ TokenRequest, ctx server.HandlerContext) (*ProofResponse, server.IAPIError) {
 	h.logger.WithContext(ctx.RequestContext()).Warn().
 		Str("http.route", ctx.RouteTemplate()).
-		Str("request_id", ctx.ResponseWriter().Header().Get(RequestIDHeader)).
 		Msg(WarnMessage)
 	return &ProofResponse{Route: ctx.RouteTemplate(), AccessLevel: "warn", EscalatedWith: "request-context WARN"}, nil
 }
@@ -83,7 +77,8 @@ func (h *Handler) Escalate(_ TokenRequest, ctx server.HandlerContext) (*ProofRes
 
 // Panic panics with a constant value. The framework recovers it, answers 500
 // and logs Panic recovered with http.route, request_id and correlation_id
-// (C73.31); the access line prints the masked path (C73.29).
+// (C73.31); the access line prints the masked path (C73.29) and the 500 the client
+// received, at level=error (C73.37).
 func (h *Handler) Panic(_ TokenRequest, _ server.HandlerContext) (*ProofResponse, server.IAPIError) {
 	panic(PanicMessage)
 }

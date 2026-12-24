@@ -226,7 +226,7 @@ exchange.
 # The CLI holds the PRODUCER half of both families — sign PRIVATE, encrypt PUBLIC.
 # DEMO DATA ONLY — 4111111111111111 is the published Visa test PAN.
 echo '{"orderId":"ext-1","amount":4599,"currency":"USD","card":{"pan":"4111111111111111","expMonth":12,"expYear":2030,"holder":"ADA LOVELACE"}}' \
-  | go run github.com/gaborage/go-bricks/cmd/seal-event@v0.72.1-0.20261106050221-0eb5f27fb6f4 \
+  | go run github.com/gaborage/go-bricks/cmd/seal-event@v0.75.0 \
       -sign-key-file certs/payments_sign_v1_private.der \
       -encrypt-key-file certs/payments_encrypt_v1_public.der \
       -sign-kid payments.sign.v1 -encrypt-kid payments.encrypt.v1 \
@@ -253,8 +253,10 @@ then reads the same code back off the parked bytes with `open-event` (below),
 asserting exit `3` and `SEAL_EVENT_TYPE_MISMATCH`. The script prints
 the neighboring codes the CLI can actually reach: one `-sign-kid` change each for
 `SEAL_KID_UNKNOWN_GENERATION` and `SEAL_KID_FAMILY_MISMATCH`, plus the rule class a
-flipped byte lands on (rule 5 `SEAL_SIGNATURE_INVALID` for a payload or signature
-byte, an earlier header rule otherwise). `SEAL_MANIFEST_MISMATCH` is deliberately
+flipped byte lands on (rule 5 `SEAL_SIGNATURE_INVALID` for most payload or signature
+bytes, an earlier header rule otherwise; since go-bricks v0.75.0 a change to a
+segment's last character can leave non-canonical base64url, refused at rule 1 as
+`NOT_SEALED`). `SEAL_MANIFEST_MISMATCH` is deliberately
 not on that list — no flag mints it. See
 [scripts/seal-event-demo.sh](scripts/seal-event-demo.sh) and the
 framework's [wiki/sealing.md](https://github.com/gaborage/go-bricks/blob/v0.67.0/wiki/sealing.md).
@@ -273,7 +275,7 @@ sign PUBLIC to verify, encrypt PRIVATE to decrypt. Both demo scripts use it:
   `SEAL_EVENT_TYPE_MISMATCH` without the app log.
 
 ```bash
-go install github.com/gaborage/go-bricks/cmd/open-event@v0.72.1-0.20261106050221-0eb5f27fb6f4
+go install github.com/gaborage/go-bricks/cmd/open-event@v0.75.0
 
 # The CLI holds the CONSUMER half of both families — sign PUBLIC, encrypt PRIVATE.
 open-event \
@@ -596,7 +598,8 @@ Common settings:
 ```yaml
 database.pool.max.connections: 25    # Increase for high load
 app.rate.limit: 100                  # Requests per second
-observability.enabled: true          # Enable telemetry
+observability.enabled: true          # Enable telemetry; needs service.name, or startup fails
+observability.service.name: go-bricks-demo-project
 multitenant.enabled: false           # Multi-tenant mode (disabled)
 
 messaging.streams.uri: rabbitmq-stream://guest:guest@localhost:5552/%2f

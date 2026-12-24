@@ -240,7 +240,8 @@ double_skip() {
 # without a bound a replica that accepts the connection and never answers
 # would stall the round forever.
 # 127.0.0.1 on purpose: /_sys is behind the scheduler's CIDR middleware, which
-# admits only loopback callers when scheduler.security.cidrallowlist is empty.
+# admits exactly 127.0.0.1 and ::1 when scheduler.security.cidrallowlist is
+# empty (go-bricks v0.75.0), and only without a proxy header such as Via.
 trigger() {
     local port="$1"
     curl -sS -o /dev/null --max-time 10 -w '%{http_code}' -X POST \

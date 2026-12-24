@@ -29,7 +29,7 @@ const basePath = "/api/v1"
 // TestFrameworkLinesThroughARealServer boots a real go-bricks server on a
 // loopback port with the module's routes, sends one request per behavior, and
 // reads back the JSON lines the framework logger wrote. It needs no
-// infrastructure, so CI proves C73.29, C73.31 and C73.33 on every run;
+// infrastructure, so CI proves C73.29, C73.31, C73.33, C73.37 and C75.24 on every run;
 // make log-correlation-demo proves the same against the full app.
 func TestFrameworkLinesThroughARealServer(t *testing.T) {
 	lines := runRequests(t)
@@ -60,7 +60,14 @@ func TestFrameworkLinesThroughARealServer(t *testing.T) {
 		warn := findLines(lines, func(l map[string]any) bool { return str(l, "message") == handlers.WarnMessage })
 		require.Len(t, warn, 1)
 		assert.Equal(t, "warn", str(warn[0], "level"))
-		assert.Equal(t, str(access, "request_id"), str(warn[0], "request_id"))
+		// WithContext writes both ids (C75.24): the line joins its access line.
+		correlationID := str(access, "correlation_id")
+		require.NotEmpty(t, correlationID)
+		assert.Equal(t, str(access, "request_id"), correlationID)
+		assert.Equal(t, correlationID, str(warn[0], "correlation_id"))
+		actionID := str(access, "action_id")
+		require.NotEmpty(t, actionID)
+		assert.Equal(t, actionID, str(warn[0], "action_id"))
 	})
 
 	t.Run("EscalateSeverity keeps an escalated access line", func(t *testing.T) {
@@ -71,14 +78,12 @@ func TestFrameworkLinesThroughARealServer(t *testing.T) {
 	})
 
 	t.Run("Panic recovered carries the route and the request's correlation", func(t *testing.T) {
-		// The client got a 500 (runRequests checks it). The access line's status and
-		// level are deliberately not asserted: at this pin the recover middleware
-		// runs inside the request logger, so the access line is written from the
-		// uncommitted response (http.response.status_code=200, level=info, the
-		// recovered error in its error field) before echo's error handler writes
-		// the 500. Only its masked path and request id are
-		// pinned here.
+		// The client got a 500 (runRequests checks it), and the access line records
+		// that status, not the uncommitted 200 (C73.37).
 		access := accessLine(t, lines, basePath+handlers.PanicPath)
+		assert.EqualValues(t, http.StatusInternalServerError, access["http.response.status_code"])
+		assert.Equal(t, "error", str(access, "level"))
+		assert.Equal(t, "ERROR", str(access, "result_code"))
 		assert.Equal(t, basePath+"/__sim/observability/panic/REDACTED", str(access, "url.path"))
 		requestID := str(access, "request_id")
 		require.NotEmpty(t, requestID)

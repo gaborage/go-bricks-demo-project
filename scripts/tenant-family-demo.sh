@@ -9,9 +9,9 @@
 #          /api/v1/partner/v2: it skips the tenant seat, authenticates the
 #          bearer JWT, and takes the tenant from its "tenant" claim. Client
 #          faults are bodyless (DenyBodyless): 401 with WWW-Authenticate when
-#          the token is missing, 403 otherwise. The module adds an existence
-#          check to auth.TenantClaim, which checks form only, so a claim naming
-#          a tenant the deployment does not hold is 403 too.
+#          the token is missing, 403 otherwise. The module's own existence
+#          check answers a claim naming a tenant the deployment does not hold
+#          with 403 too. The framework's check behind it (ADR-172) would answer 400.
 #   ADR-170 — a tenant read from the request path is written only when the
 #          tenant store holds it; an unknown one is 400 "Invalid tenant".
 #   ADR-161 — a missing or malformed tenant is 400 "Invalid tenant", with one
@@ -23,7 +23,7 @@
 # The resolver order is [path, header]: on a path route the path wins over
 # X-Tenant-ID. Header tenants are checked for FORM only, not existence, so an
 # unknown but well-formed X-Tenant-ID on a header route answers 200. That is the
-# framework's behavior at this pin, shown here as it is.
+# framework's behavior at v0.75.0, shown here as it is.
 #
 # The script builds nothing itself (the make target builds first). It boots its
 # OWN instance on APP_PORT with JSON logs written to a file, sends one request

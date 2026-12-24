@@ -7,7 +7,7 @@ Base path: `/api/v1` (configured in `config.yml: server.path.base`)
 - `GET /api/v1/ready` - Readiness probe (checks DB + messaging)
 - `GET /_sys/health-debug` - Per-component readiness detail, including the consumer arm (framework debug endpoint at the URL root, off by default and loopback-only; `make demo-consumer-readiness` enables it for the app it boots)
 
-**Scheduler system endpoints** (framework; loopback-only while `scheduler.security.cidrallowlist` is empty):
+**Scheduler system endpoints** (framework; while `scheduler.security.cidrallowlist` is empty, only `127.0.0.1` and `::1` are admitted, and only without a proxy header such as `X-Forwarded-For` or `Via`):
 - `GET /api/v1/_sys/job` - List the registered jobs (the products report job is `test-job`)
 - `POST /api/v1/_sys/job/:jobId` - Trigger a job now (202 Accepted); `make advisory-lock-demo` fires `test-job` on two replicas at once
 
@@ -52,7 +52,7 @@ Base path: `/api/v1` (configured in `config.yml: server.path.base`)
 **Logproof module** (masked paths and correlated framework lines, off by default — registered only with `CUSTOM_LOGPROOF_ENABLED=true` in a development environment):
 - `GET /api/v1/__sim/observability/warn/:token` - Logs one WARN through the request context, answers 200; the access line is written at `level=warn result_code=WARN`
 - `GET /api/v1/__sim/observability/escalate/:token` - Calls `HandlerContext.EscalateSeverity(zerolog.WarnLevel)`, logs nothing, answers 200; same escalated access line
-- `GET /api/v1/__sim/observability/panic/:token` - Panics with a constant value; the framework answers 500 and logs `Panic recovered` with `http.route`, `request_id` and `correlation_id`
+- `GET /api/v1/__sim/observability/panic/:token` - Panics with a constant value; the framework answers 500 and logs `Panic recovered` with `http.route`, `request_id` and `correlation_id`; the access line records 500 at `level=error result_code=ERROR`
 
 **Partner portal module** (multi-tenant only — served by `cmd/tenant-family-demo` on :18091, never by `cmd/api`; see [Tenant-Owned Route Families](SHOWCASE_PATTERNS.md#tenant-owned-route-families-separate-multi-tenant-binary)):
 - `GET /api/v1/partner/v2/whoami` - Tenant-owned family route (development only): bearer JWT required, tenant from its `tenant` claim; 401/403 bodyless faults

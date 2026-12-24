@@ -1,5 +1,5 @@
 // Package logproof makes three always-on go-bricks logging behaviors visible
-// (go-bricks main 0eb5f27f, C73.29-C73.33):
+// (go-bricks v0.73.0, C73.29-C73.33 and C73.37):
 //
 //   - Inbound paths render from the matched route template. The access line's
 //     url.path and message, the span's url.path and every framework WARN and
@@ -11,7 +11,7 @@
 //     valid span context.
 //   - A WARN logged through the request context, or HandlerContext.EscalateSeverity,
 //     raises the request's access line to level=warn result_code=WARN instead
-//     of dropping it.
+//     of dropping it. A panic's access line records the 500 the client received.
 //
 // The module owns only the routes those behaviors need and that no other module
 // has: a handler that logs a WARN, one that escalates, one that panics. Masking

@@ -225,7 +225,7 @@ GO_BRICKS_MIGRATE           := go-bricks-migrate
 # scripts/flyway-docker.sh only fires against an ADR-085 CLI (go-bricks v0.61.0+),
 # so a v0.60.0 pin here silently defeats it. It is a git ref, so a go.mod
 # pseudo-version is written as its commit hash (the suffix after the last dash).
-GO_BRICKS_REF               ?= 0eb5f27fb6f4
+GO_BRICKS_REF               ?= v0.75.0
 
 MULTITENANT_FLAGS := \
 	--source-config $(MULTITENANT_CONFIG) \
@@ -478,7 +478,7 @@ demo-consumer-readiness:
 	@echo "🩺 Demonstrating readiness that fails closed on a stalled consumer..."
 	@./scripts/consumer-readiness-demo.sh
 
-# --- Log correlation demo (go-bricks main 0eb5f27f, C73.29-C73.33) -----------
+# --- Log correlation demo (go-bricks v0.73.0, C73.29-C73.37) -----------------
 # Boots its OWN app instance on APP_PORT (default 18090) with JSON logs to a
 # file and checks them with jq: inbound paths print the matched template with
 # REDACTED parameters (http.route keeps the template), Panic recovered carries
@@ -493,7 +493,7 @@ log-correlation-demo: build
 	@echo "🔎 Checking masked paths and correlated framework log lines..."
 	@./scripts/log-correlation-demo.sh
 
-# --- Tenant-owned route family demo (go-bricks main 0eb5f27f, ADR-164/170) ---
+# --- Tenant-owned route family demo (go-bricks v0.73.0, ADR-164/170) --------
 # Builds and boots cmd/tenant-family-demo, the demo's multi-tenant binary, on
 # APP_PORT (default 18091) from its standalone cmd/tenant-family-demo/config.yaml, then
 # checks responses and its JSON log: the tenant-owned family /partner/v2 takes
