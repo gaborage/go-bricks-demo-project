@@ -103,6 +103,11 @@ Explore the code in this order:
     - `cmd/tenant-family-demo/main_test.go` boots the App in-process up to the route-table hook to prove trespass and global-middleware refusals
     - `make tenant-family-demo` ([scripts/tenant-family-demo.sh](../scripts/tenant-family-demo.sh)) runs every behavior against a real instance (see [Tenant-Owned Route Families](SHOWCASE_PATTERNS.md#tenant-owned-route-families-separate-multi-tenant-binary))
 
+17. **[internal/modules/alerts/](../internal/modules/alerts/)** + **[cmd/phone-demo/](../cmd/phone-demo/main.go)** - Alerts module (WebSocket demo) and its dummy phone
+    - `handlers/session.go` is the whole WebSocket side: `open` refuses or accepts, `Poll` sends pending alerts, `Receive` stores acknowledgements
+    - `handlers/server_test.go` connects a client to a real server on a loopback port, with no infrastructure
+    - `make live-alerts-demo` ([scripts/live-alerts-demo.sh](../scripts/live-alerts-demo.sh)) proves it end to end (see [WebSocket Routes](SHOWCASE_PATTERNS.md#websocket-routes-live-alerts))
+
 ## Runtime Tour (15-20 minutes)
 
 Experience the application running:

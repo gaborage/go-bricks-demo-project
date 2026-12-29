@@ -3,6 +3,7 @@ package main
 
 import (
 	"github.com/gaborage/go-bricks-demo-project/internal/modules/activity"
+	"github.com/gaborage/go-bricks-demo-project/internal/modules/alerts"
 	"github.com/gaborage/go-bricks-demo-project/internal/modules/analytics"
 	"github.com/gaborage/go-bricks-demo-project/internal/modules/legacy"
 	"github.com/gaborage/go-bricks-demo-project/internal/modules/logproof"
@@ -126,6 +127,14 @@ func getModulesToLoad(productsModule *products.Module, activityModule *activity.
 			Name:    "analytics",
 			Enabled: true,
 			Module:  analytics.NewModule(),
+		},
+		{
+			// Alerts module demonstrates WebSocket routes (websocket.Handle): a phone
+			// keeps a connection open, gets its pending alerts and acknowledges them.
+			// In development it also serves a phone-like test page at /api/v1/phone.
+			Name:    "alerts",
+			Enabled: true,
+			Module:  alerts.NewModule(),
 		},
 		{
 			// Legacy module demonstrates WithRawResponse() for Strangler Fig migrations.

@@ -102,7 +102,9 @@ func registerDemoRoutes(t *testing.T) []server.RouteDescriptor {
 	require.NoError(t, err)
 	deps.Config = cfg
 	hr := server.NewHandlerRegistry(deps.Config, server.WithJOSEResolver(jose.NewKeyStoreResolver(deps.KeyStore)))
-	registrar := &basePathRegistrar{base: "/api/v1"}
+	// A real server's group, not a fake: websocket.Handle takes no other RouteRegistrar.
+	// Nothing listens, since the server is never started.
+	registrar := server.New(deps.Config, deps.Logger).ModuleGroup()
 
 	var routes []server.RouteDescriptor
 	for _, mod := range getModulesToLoad(products.NewModule(), activity.NewModule()) {
@@ -131,20 +133,3 @@ func ownedByDemo(module app.Module) bool {
 	}
 	return strings.HasPrefix(typ.PkgPath(), demoModulePath)
 }
-
-// basePathRegistrar is the RouteRegistrar test fake server.RegisterHandler documents
-// a fallback for. Only FullPath matters here: it is what puts the base path on each
-// descriptor. The handlers are adapted and dropped, since nothing is served.
-type basePathRegistrar struct {
-	base string
-}
-
-func (r *basePathRegistrar) Add(string, string, server.Handler, ...server.MiddlewareFunc) {}
-
-func (r *basePathRegistrar) Group(prefix string, _ ...server.MiddlewareFunc) server.RouteRegistrar {
-	return &basePathRegistrar{base: r.base + prefix}
-}
-
-func (r *basePathRegistrar) Use(...server.MiddlewareFunc) {}
-
-func (r *basePathRegistrar) FullPath(path string) string { return r.base + path }

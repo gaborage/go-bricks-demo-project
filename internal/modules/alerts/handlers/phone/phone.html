@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Demo phone</title>
+<link rel="stylesheet" href="phone/phone.css">
+</head>
+<body>
+<main>
+  <section class="phone" aria-label="Phone">
+    <header>
+      <label>Device
+        <select id="device"><option>phone-1</option><option>phone-2</option><option>unknown-phone</option></select>
+      </label>
+      <output id="status" data-state="off">Disconnected</output>
+    </header>
+    <ol id="alerts" aria-live="polite"></ol>
+    <p id="empty">No alerts</p>
+    <footer>
+      <button id="toggle">Connect</button>
+      <button id="bye" disabled>Say bye</button>
+    </footer>
+  </section>
+  <section class="side">
+    <form id="send">
+      <h1>Send an alert</h1>
+      <label>Title <input id="title" required maxlength="100" value="Payment received"></label>
+      <label>Text <input id="body" required maxlength="500" value="You received $25.00"></label>
+      <button>Send to this device</button>
+    </form>
+    <h2>Messages</h2>
+    <ol id="log"></ol>
+  </section>
+</main>
+<script src="phone/phone.js"></script>
+</body>
+</html>

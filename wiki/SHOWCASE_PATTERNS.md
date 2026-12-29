@@ -16,6 +16,7 @@ How each go-bricks capability is used in this demo, what to watch for, and the c
 - [Consumer-Aware Readiness (`messaging.consumers.critical`)](#consumer-aware-readiness-messagingconsumerscritical)
 - [External Exchanges (consuming from an exchange another service owns)](#external-exchanges-consuming-from-an-exchange-another-service-owns)
 - [Masked Paths and Correlated Framework Lines (go-bricks v0.73.0)](#masked-paths-and-correlated-framework-lines-go-bricks-v0730)
+- [WebSocket Routes (live alerts)](#websocket-routes-live-alerts)
 - [Tenant-Owned Route Families (separate multi-tenant binary)](#tenant-owned-route-families-separate-multi-tenant-binary)
 
 ## Database Session Timezone (v0.29.0+)
@@ -506,6 +507,32 @@ Four always-on logging behaviors landed in go-bricks v0.73.0. None has a config 
 - `make log-correlation-demo` runs [scripts/log-correlation-demo.sh](../scripts/log-correlation-demo.sh). It boots its **own** app instance on `APP_PORT` (default 18090) with `LOG_OUTPUT_FORMAT=json`, `LOG_LEVEL=info` and `CUSTOM_LOGPROOF_ENABLED=true` (the logproof routes' opt-in), logs to a file, and asserts each behavior with `jq`: the legacy product route and an unmatched path print masked paths, the logproof WARN and escalate routes write `level=warn result_code=WARN` access lines, the panic route's `Panic recovered` carries the template and `correlation_id` equal to the response's `X-Request-ID` and its access line reads 500 at `level=error`, the JOSE plaintext POST writes a 415 access line at `level=warn`, and no path value reaches the log. Each check prints PASS or FAIL. It needs `make docker-up`, `make migrate` and `make generate-keys`, refuses a busy port, and stops the instance on exit. See [wiki/LOG_CORRELATION_DEMO.md](LOG_CORRELATION_DEMO.md).
 
 **Reference:** framework `wiki/migrations.md` entries C73.20, C73.29–C73.33 and C73.37, and ADR-167.
+
+## WebSocket Routes (live alerts)
+
+The alerts module ([internal/modules/alerts/](../internal/modules/alerts/)) sends alerts to phones over `websocket.Handle` (ADR-203). A phone keeps one connection open; an alert is a row in `device_alert` until the phone acknowledges it.
+
+```go
+func (h *Handler) RegisterRoutes(hr *server.HandlerRegistry, r server.RouteRegistrar) {
+    websocket.Handle(hr, r, "/devices/:deviceId/live", websocket.Options{PollInterval: 2 * time.Second}, h.open)
+}
+```
+
+- **`open` runs before the upgrade.** An unknown device gets a plain 403. It copies the device ID out of the `HandlerContext`, which is reused afterwards. The ID proves nothing: authenticate here in a real service.
+- **`Poll` reads the database, so replicas need no channel between them.** The POST only writes a row; whichever replica holds the connection finds it within the poll interval. An alert for a phone that is offline waits. The cost is one query per connection per interval.
+- **Sending is not delivery.** The session remembers what it sent on this connection, so a poll does not repeat it. A new connection starts empty and gets every unacknowledged alert again, so the client must ignore an ID it already shows.
+- **At most 50 unacknowledged alerts.** `Poll` reads the 50 oldest, so a device that holds 50 without acknowledging gets nothing newer, on this connection or the next, until it acknowledges one.
+- **Two kinds of error.** A message the phone got wrong gets an `error` reply and a nil error. A failed database call returns the error: the framework logs it and keeps the connection open, the next `Poll` is the retry, and the phone repeats its `ack` until it sees `acked`. The native phone repeats it every 2 seconds; the page keeps the alert on screen, to be tapped again.
+- **`websocket.ErrClose` ends the connection** after the returned texts are sent, with code 1000.
+- **Each call borrows its own database handle** through its `ctx`. The module keeps the `deps.DB` accessor, never a connection.
+- **One device, several connections.** Each gets the pending alerts until one of them acknowledges.
+- **Tests that build the route table need a real registrar.** `websocket.Handle` panics on a fake `RouteRegistrar`; use `server.New(cfg, log).ModuleGroup()`, as [route_policy_test.go](../cmd/api/route_policy_test.go) does.
+
+**The dummy phone** comes in two forms. [cmd/phone-demo](../cmd/phone-demo/main.go) is a native client: it acknowledges, reconnects after a random wait, and opens many connections with `-phones 1000`. `/api/v1/phone` is the same thing as a page, in development only. The app serves the page itself because a WebSocket from another origin's page is refused.
+
+**Proof:** `make live-alerts-demo` ([scripts/live-alerts-demo.sh](../scripts/live-alerts-demo.sh)) boots its own app on `APP_PORT` (default 18092) with a limit of 8 connections, and checks refusals (403, 426), delivery, redelivery after a reconnect, the error reply, close codes 1000 and 1009, the 503 at the limit, 1001 spread over at least a second of the shutdown, and reconnection to the next instance.
+
+**Reference:** framework `wiki/websocket.md` and ADR-203.
 
 ## Tenant-Owned Route Families (separate multi-tenant binary)
 
