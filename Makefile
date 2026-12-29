@@ -53,6 +53,7 @@ help:
 	@echo "  show-sealed-message Publish a sealed payment, dump the raw broker body, open it (open-event, card redacted)"
 	@echo "  seal-event-demo   Mint sealed events outside the app (seal-event CLI): open, dedup, DLQ reject + open-event verdict"
 	@echo "  demo-consumer-readiness /ready fails closed on a stalled consumer (boots its own app; stop make run first)"
+	@echo "  live-alerts-demo      Alerts to a phone over a WebSocket: delivery, acks, limits, shutdown (boots its own app)"
 	@echo "  external-exchange-demo Consume from an exchange another service owns: 404 abort, externalwait, consume"
 	@echo "  log-correlation-demo Masked inbound paths, correlated Panic recovered, escalated access lines (own instance)"
 	@echo "  tenant-family-demo Multi-tenant binary: tenant-owned family (JWT claim), path tenant check, invalid-tenant WARN (no infra)"
@@ -522,6 +523,17 @@ tenant-family-demo: deps
 external-exchange-demo: build
 	@echo "🔌 Consuming from an exchange another service owns..."
 	@./scripts/external-exchange-demo.sh
+
+# --- Live alerts demo (WebSocket routes, ADR-203) -----------------------------
+# The alerts module sends queued alerts to phones over a WebSocket. The script starts
+# its OWN app instance on APP_PORT (default 18092) with a low connection limit and talks
+# to it with cmd/phone-demo, a native client. Requires infra up (make docker-up),
+# migrations (make migrate) and keys (make generate-keys). To try it by hand instead:
+# make run, then open http://localhost:8080/api/v1/phone or run bin/phone-demo.
+.PHONY: live-alerts-demo
+live-alerts-demo: build
+	go build -o bin/phone-demo ./cmd/phone-demo/
+	@./scripts/live-alerts-demo.sh
 
 # Update dependencies to latest versions
 update:

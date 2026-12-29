@@ -13,6 +13,7 @@ Production-ready demonstration of the [go-bricks framework](https://github.com/g
 - **JOSE Middleware** - Nested JWE-of-JWS protection on HTTP bodies (VTS-style integrations) + outbound `JOSETransport` for partner calls
 - **RabbitMQ Streams** - Partitioned super stream on the native stream protocol, projected by a typed consumer
 - **External Exchanges** - Opt-in consumer of an exchange another service owns: verified passively, never created, with a bounded startup wait
+- **WebSocket Routes** - Live alerts to a phone, with acknowledgement, plus a dummy phone to try them with
 - **Dual Observability** - Prometheus/Grafana/Tempo/Loki (local) + New Relic (cloud)
 - **Load Testing** - Comprehensive k6 test suite
 - **Multi-tenant Ready** - Framework supports multi-tenancy (currently disabled)
@@ -469,6 +470,37 @@ run created them. It honors `APP_URL` and `RABBIT_MGMT`. See
 [scripts/external-exchange-demo.sh](scripts/external-exchange-demo.sh) and the
 framework's [wiki/messaging.md](https://github.com/gaborage/go-bricks/blob/v0.67.0/wiki/messaging.md#external-exchanges).
 
+### Alerts (WebSocket Example)
+- `GET /api/v1/devices/:deviceId/live` - WebSocket a phone keeps open; it gets its pending alerts and acknowledges them
+- `POST /api/v1/devices/:deviceId/alerts` - Queue an alert (`{"title": ..., "body": ...}`)
+- `GET /api/v1/phone` - A page that acts as a phone (development only)
+
+`websocket.Handle` owns the connection: the handshake, pings, limits, write timeouts
+and shutdown. The module's session only answers two questions, what to send (`Poll`)
+and what to do with a message (`Receive`); see
+[handlers/session.go](internal/modules/alerts/handlers/session.go).
+
+#### Walkthrough
+
+```bash
+make migrate   # V5 creates the devices phone-1 and phone-2
+make run
+```
+
+Open <http://localhost:8080/api/v1/phone>, press **Connect** and send yourself an
+alert. Stop the app and start it again to see the phone reconnect. Or use the
+command-line phone, a native client with no browser:
+
+```bash
+go run ./cmd/phone-demo -device phone-1
+curl -X POST http://localhost:8080/api/v1/devices/phone-1/alerts \
+  -H 'Content-Type: application/json' -d '{"title":"Payment received","body":"You received $25.00"}'
+```
+
+`make live-alerts-demo` checks delivery, acknowledgement, refusals, limits and
+shutdown against its own app instance. The device ID identifies a phone and proves
+nothing: a real service authenticates the handshake, for example with `auth.Middleware`.
+
 ### System
 - `GET /api/v1/health` - Liveness probe
 - `GET /api/v1/ready` - Readiness probe (checks DB + messaging)
@@ -624,6 +656,7 @@ make check          # fmt + lint + test (pre-commit)
 make advisory-lock-demo    # Two replicas race for the report job's advisory lock: one runs per tick
 make show-sealed-message   # Publish a sealed payment, dump the raw broker body, open it (card redacted)
 make seal-event-demo       # Mint sealed events outside the app: open, dedup, DLQ reject + open-event verdict
+make live-alerts-demo      # Alerts to a phone over a WebSocket: delivery, acks, limits, shutdown
 make demo-consumer-readiness  # /ready fails closed on a stalled consumer (boots its own app)
 make seal-payload          # JSON on stdin -> nested JWE-of-JWS body for POST /api/v1/tokens
 make seal-mle              # JSON on stdin -> Visa MLE {"encData":...} body for the MLE simulator
@@ -776,6 +809,7 @@ go-bricks-demo-project/
 ├── internal/modules/
 │   ├── products/                # Products CRUD module (+ transactional outbox events)
 │   ├── analytics/               # Analytics module (named database example)
+│   ├── alerts/                  # Alerts module (WebSocket example)
 │   ├── legacy/                  # Legacy module (WithRawResponse example)
 │   ├── webhooks/                # Webhooks module (KeyStore signing example)
 │   ├── tokens/                  # Tokens module (JOSE middleware: nested JWE-of-JWS + outbound relay)

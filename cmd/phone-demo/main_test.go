@@ -1,0 +1,62 @@
+package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"github.com/coder/websocket"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func quietPhone(url string) *phone {
+	return &phone{url: "ws" + strings.TrimPrefix(url, "http"), ack: true, reconnect: true, print: func(string, ...any) {}}
+}
+
+func TestPhoneAcknowledgesThenStops(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := websocket.Accept(w, r, nil)
+		if !assert.NoError(t, err) {
+			return
+		}
+		defer func() { _ = conn.CloseNow() }()
+		assert.NoError(t, conn.Write(r.Context(), websocket.MessageText, []byte(`{"type":"alert","id":3,"alert":{"id":3}}`)))
+		_, raw, err := conn.Read(r.Context())
+		assert.NoError(t, err)
+		assert.JSONEq(t, `{"type":"ack","id":3}`, string(raw))
+		assert.NoError(t, conn.Write(r.Context(), websocket.MessageText, []byte(`{"type":"acked","id":3}`)))
+		_, _, _ = conn.Read(r.Context())
+	}))
+	defer srv.Close()
+
+	p := quietPhone(srv.URL)
+	p.count = 1
+	require.NoError(t, p.serve(t.Context()))
+	assert.Equal(t, 1, p.handled)
+}
+
+func TestPhoneComesBackAfterADropButNotAfterARefusal(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch calls.Add(1) {
+		case 1: // a full server
+			w.WriteHeader(http.StatusServiceUnavailable)
+		case 2: // a server that is shutting down
+			conn, err := websocket.Accept(w, r, nil)
+			if assert.NoError(t, err) {
+				_ = conn.Close(websocket.StatusGoingAway, "")
+			}
+		default:
+			w.WriteHeader(http.StatusForbidden)
+		}
+	}))
+	defer srv.Close()
+
+	var refused *refusedError
+	require.ErrorAs(t, quietPhone(srv.URL).serve(t.Context()), &refused)
+	assert.Equal(t, http.StatusForbidden, refused.status)
+	assert.Equal(t, int32(3), calls.Load())
+}

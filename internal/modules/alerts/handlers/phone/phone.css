@@ -1,0 +1,26 @@
+:root { color-scheme: light dark; --bg: #eef1f5; --card: #fff; --text: #18202b; --muted: #5c6878; --line: #d5dbe3; --accent: #1559c7; --on: #17703c; --wait: #8a5a00; }
+@media (prefers-color-scheme: dark) { :root { --bg: #10151c; --card: #1a212b; --text: #e8edf3; --muted: #9ba8b8; --line: #323d4b; --accent: #7fb0ff; --on: #6fd397; --wait: #f0bd5b; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.45 system-ui, sans-serif; }
+main { display: flex; flex-wrap: wrap; gap: 32px; justify-content: center; padding: 32px 16px; }
+.phone { width: 340px; max-width: 100%; height: 620px; display: flex; flex-direction: column; background: var(--card); border: 8px solid var(--text); border-radius: 36px; overflow: hidden; }
+.phone header { padding: 20px 20px 12px; border-bottom: 1px solid var(--line); display: grid; gap: 8px; }
+.phone footer { margin-top: auto; padding: 16px 20px; display: flex; gap: 12px; border-top: 1px solid var(--line); }
+#status { font-weight: 600; color: var(--muted); }
+#status[data-state=on] { color: var(--on); }
+#status[data-state=wait] { color: var(--wait); }
+#alerts { list-style: none; margin: 0; padding: 0 20px; overflow-y: auto; }
+#alerts li { padding: 14px 0; border-bottom: 1px solid var(--line); display: grid; gap: 4px; overflow-wrap: anywhere; }
+#alerts button { justify-self: start; margin-top: 4px; }
+#empty { padding: 0 20px; color: var(--muted); }
+#alerts:not(:empty) + #empty { display: none; }
+.side { width: 420px; max-width: 100%; }
+h1, h2 { font-size: 18px; margin: 0 0 12px; }
+form { display: grid; gap: 12px; margin-bottom: 28px; }
+label { display: grid; gap: 4px; color: var(--muted); font-size: 14px; }
+input, select, button { font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
+button { cursor: pointer; border-color: var(--accent); color: var(--accent); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+#log { list-style: none; margin: 0; padding: 0; max-height: 330px; overflow-y: auto; font: 13px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; }
+#log li { padding: 4px 0; border-bottom: 1px solid var(--line); }
