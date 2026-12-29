@@ -39,5 +39,7 @@ itself uses the framework's `websocket` package.
 ## CLI versions
 
 `GO_BRICKS_REF`, the migration CLI's version, is on v0.77.0, like `go.mod` and the
-`seal-event` and `open-event` commands in the README. Run `make
-migrate-multitenant-install` to rebuild an installed CLI.
+`seal-event` and `open-event` commands in the README. To rebuild an
+installed CLI, run `make migrate-multitenant-install`. With `GO_BRICKS_PATH` set, that
+target builds whatever the checkout there holds, so unset it or check out v0.77.0 in it
+first.
