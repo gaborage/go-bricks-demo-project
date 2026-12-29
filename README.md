@@ -483,7 +483,7 @@ and what to do with a message (`Receive`); see
 #### Walkthrough
 
 ```bash
-make migrate   # V5 creates the devices phone-1 and phone-2
+make migrate   # V5 creates the devices phone-1 and phone-2, and one for the demo script
 make run
 ```
 

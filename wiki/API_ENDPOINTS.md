@@ -48,7 +48,7 @@ Base path: `/api/v1` (configured in `config.yml: server.path.base`)
 
 **Alerts module** (WebSocket demo):
 - `GET /api/v1/devices/:deviceId/live` - WebSocket. Refused before the upgrade with 403 (unknown device, or a page from another origin), 429 or 503 (connection limits). Server messages: `alert`, `acked`, `error`, `bye`; device messages: `{"type":"ack","id":1}`, `{"type":"bye"}`
-- `POST /api/v1/devices/:deviceId/alerts` - Queue an alert (201; 404 for an unknown device). `phone-1` and `phone-2` are seeded
+- `POST /api/v1/devices/:deviceId/alerts` - Queue an alert (201; 404 for an unknown device). `phone-1` and `phone-2` are seeded, and `demo-script` for `make live-alerts-demo`
 - `GET /api/v1/phone` - Phone-like test page, with `/phone/phone.js` and `/phone/phone.css` (development only)
 
 **Partner feed module** (external exchange demo, off by default):

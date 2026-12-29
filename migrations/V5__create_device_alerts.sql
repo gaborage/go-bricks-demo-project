@@ -21,7 +21,9 @@ CREATE INDEX IF NOT EXISTS idx_device_alert_pending
     ON device_alert (device_id, id)
     WHERE acknowledged_at IS NULL;
 
+-- demo-script belongs to scripts/live-alerts-demo.sh, which acknowledges all its alerts.
 INSERT INTO device (id, created_at) VALUES
     ('phone-1', CURRENT_TIMESTAMP),
-    ('phone-2', CURRENT_TIMESTAMP)
+    ('phone-2', CURRENT_TIMESTAMP),
+    ('demo-script', CURRENT_TIMESTAMP)
 ON CONFLICT (id) DO NOTHING;

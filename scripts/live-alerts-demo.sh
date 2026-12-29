@@ -13,10 +13,9 @@
 #   5. on shutdown every phone sees 1001, spread over time; they reconnect by themselves
 #      to the next instance and get the alert queued while they were away
 #
-# It boots its OWN app on APP_PORT with a limit of LIMIT connections, uses the seeded
-# device phone-2, and acknowledges only the alerts it created: it stops at the start when
-# phone-2 already has some pending. Each check prints PASS or FAIL; any FAIL
-# exits 1. Takes about 30 seconds.
+# It boots its OWN app on APP_PORT with a limit of LIMIT connections and uses the device
+# demo-script, seeded for it alone, so it never acknowledges alerts of phone-1 or phone-2.
+# Each check prints PASS or FAIL; any FAIL exits 1. Takes about 30 seconds.
 #
 # Prerequisites: make docker-up, make migrate, make generate-keys (make run is not
 # needed). The make target builds both binaries.
@@ -36,7 +35,7 @@ LIMIT="${LIMIT:-8}"
 STARTUP_TIMEOUT="${STARTUP_TIMEOUT:-60}"
 API="http://127.0.0.1:${APP_PORT}/api/v1"
 WS="ws://127.0.0.1:${APP_PORT}/api/v1"
-DEVICE=phone-2
+DEVICE=demo-script
 
 section() { printf '\n── %s ──────────────────────────\n' "$*"; }
 fail() { echo "❌ $*" >&2; exit 1; }
@@ -145,10 +144,9 @@ check "a page from another origin answers 403" "403" "$(handshake "$DEVICE" -H '
 check "a request that is not an upgrade is refused" "426" "$(curl -s -o /dev/null -w '%{http_code}' "$API/devices/$DEVICE/live")"
 
 section "2/5  Delivery and acknowledgement"
-# The phones below acknowledge what they get, so nothing else may be waiting here.
-out="$(timeout 2 "$PHONE_BIN" -url "$WS" -device "$DEVICE" -ack=false 2>&1 || true)"
-[[ "$(has "$out" ' connected$')" == yes ]] || fail "$DEVICE could not connect: $out"
-[[ "$(has "$out" 'alert id=')" == no ]] || fail "$DEVICE has pending alerts this demo did not create; acknowledge them first"
+# Acknowledge what an interrupted run may have left pending on this script's device.
+out="$(timeout 2 "$PHONE_BIN" -url "$WS" -device "$DEVICE" 2>&1 || true)"
+[[ "$(has "$out" ' connected$')" == yes ]] || fail "$DEVICE could not connect (run make migrate?): $out"
 queue "first"; first="$ALERT_ID"
 out="$(phone -ack=false -send '{"type":"bye"}')"
 check "a waiting alert arrives on connect" "yes" "$(has "$out" "alert id=$first ")"
