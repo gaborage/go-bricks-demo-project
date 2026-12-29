@@ -521,7 +521,8 @@ func (h *Handler) RegisterRoutes(hr *server.HandlerRegistry, r server.RouteRegis
 - **`open` runs before the upgrade.** An unknown device gets a plain 403. It copies the device ID out of the `HandlerContext`, which is reused afterwards. The ID proves nothing: authenticate here in a real service.
 - **`Poll` reads the database, so replicas need no channel between them.** The POST only writes a row; whichever replica holds the connection finds it within the poll interval. An alert for a phone that is offline waits. The cost is one query per connection per interval.
 - **Sending is not delivery.** The session remembers what it sent on this connection, so a poll does not repeat it. A new connection starts empty and gets every unacknowledged alert again, so the client must ignore an ID it already shows.
-- **Two kinds of error.** A message the phone got wrong gets an `error` reply and a nil error. A failed database call returns the error: the framework logs it and keeps the connection open, the next `Poll` is the retry, and the phone repeats its `ack` until it sees `acked`.
+- **At most 50 unacknowledged alerts.** `Poll` reads the 50 oldest, so a device that holds 50 without acknowledging gets nothing newer, on this connection or the next, until it acknowledges one.
+- **Two kinds of error.** A message the phone got wrong gets an `error` reply and a nil error. A failed database call returns the error: the framework logs it and keeps the connection open, the next `Poll` is the retry, and the phone repeats its `ack` until it sees `acked`. The native phone repeats it every 2 seconds; the page keeps the alert on screen, to be tapped again.
 - **`websocket.ErrClose` ends the connection** after the returned texts are sent, with code 1000.
 - **Each call borrows its own database handle** through its `ctx`. The module keeps the `deps.DB` accessor, never a connection.
 - **One device, several connections.** Each gets the pending alerts until one of them acknowledges.
@@ -529,7 +530,7 @@ func (h *Handler) RegisterRoutes(hr *server.HandlerRegistry, r server.RouteRegis
 
 **The dummy phone** comes in two forms. [cmd/phone-demo](../cmd/phone-demo/main.go) is a native client: it acknowledges, reconnects after a random wait, and opens many connections with `-phones 1000`. `/api/v1/phone` is the same thing as a page, in development only. The app serves the page itself because a WebSocket from another origin's page is refused.
 
-**Proof:** `make live-alerts-demo` ([scripts/live-alerts-demo.sh](../scripts/live-alerts-demo.sh)) boots its own app on `APP_PORT` (default 18092) with a limit of 8 connections, and checks refusals (403, 426), delivery, redelivery after a reconnect, the error reply, close codes 1000 and 1009, the 503 at the limit, 1001 spread over the shutdown, and reconnection to the next instance.
+**Proof:** `make live-alerts-demo` ([scripts/live-alerts-demo.sh](../scripts/live-alerts-demo.sh)) boots its own app on `APP_PORT` (default 18092) with a limit of 8 connections, and checks refusals (403, 426), delivery, redelivery after a reconnect, the error reply, close codes 1000 and 1009, the 503 at the limit, 1001 spread over at least a second of the shutdown, and reconnection to the next instance.
 
 **Reference:** framework `wiki/websocket.md` and ADR-203.
 

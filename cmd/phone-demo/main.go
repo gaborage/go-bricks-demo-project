@@ -35,6 +35,9 @@ import (
 
 const handshakeTimeout = 10 * time.Second
 
+// ackRetry is how long the phone waits for "acked" before it repeats an acknowledgement.
+const ackRetry = 2 * time.Second
+
 // errDone ends a phone that has nothing left to do.
 var errDone = errors.New("done")
 
@@ -55,9 +58,11 @@ type phone struct {
 	send      string // raw message sent once connected
 	reconnect bool
 	wait      time.Duration
+	ackRetry  time.Duration
 	print     func(format string, args ...any)
 
-	handled int // alerts acknowledged, or only shown when ack is off
+	handled     int            // alerts acknowledged, or only shown when ack is off
+	unconfirmed map[int64]bool // acknowledged on this connection, not yet answered with "acked"
 }
 
 func main() {
@@ -91,7 +96,7 @@ func run() bool {
 	for i := range *phones {
 		p := &phone{
 			url: strings.TrimSuffix(*base, "/") + "/devices/" + url.PathEscape(*device) + "/live",
-			ack: *ack, count: *count, send: *send, reconnect: *reconnect, wait: *wait,
+			ack: *ack, count: *count, send: *send, reconnect: *reconnect, wait: *wait, ackRetry: ackRetry,
 			print: func(format string, args ...any) {
 				printing.Lock()
 				defer printing.Unlock()
@@ -153,6 +158,36 @@ func (p *phone) connect(ctx context.Context) error {
 			return fmt.Errorf("send: %w", err)
 		}
 	}
+	p.unconfirmed = map[int64]bool{}
+	messages := make(chan []byte)
+	lost := make(chan error, 1)
+	ctx, stop := context.WithCancel(ctx)
+	defer stop()
+	go func() { lost <- read(ctx, conn, messages) }()
+
+	retry := time.NewTicker(p.ackRetry)
+	defer retry.Stop()
+	for {
+		select {
+		case raw := <-messages:
+			if err := p.handle(ctx, conn, raw); err != nil {
+				return err
+			}
+		case err := <-lost:
+			return err
+		case <-retry.C:
+			// The server does not answer an acknowledgement it failed to store.
+			for id := range p.unconfirmed {
+				if err := acknowledge(ctx, conn, id); err != nil {
+					return err
+				}
+			}
+		}
+	}
+}
+
+// read passes on every message until the connection ends, and says why it ended.
+func read(ctx context.Context, conn *websocket.Conn, messages chan<- []byte) error {
 	for {
 		_, raw, err := conn.Read(ctx)
 		if err != nil {
@@ -161,10 +196,23 @@ func (p *phone) connect(ctx context.Context) error {
 			}
 			return fmt.Errorf("connection lost: %w", err)
 		}
-		if err := p.handle(ctx, conn, raw); err != nil {
-			return err
+		select {
+		case messages <- raw:
+		case <-ctx.Done():
+			return ctx.Err()
 		}
 	}
+}
+
+func acknowledge(ctx context.Context, conn *websocket.Conn, id int64) error {
+	ack, err := json.Marshal(domain.DeviceMessage{Type: domain.TypeAck, ID: id})
+	if err != nil {
+		return err
+	}
+	if err := conn.Write(ctx, websocket.MessageText, ack); err != nil {
+		return fmt.Errorf("acknowledge: %w", err)
+	}
+	return nil
 }
 
 // handle answers one message from the server.
@@ -180,19 +228,16 @@ func (p *phone) handle(ctx context.Context, conn *websocket.Conn, raw []byte) er
 		}
 		p.print("alert id=%d title=%q body=%q", msg.ID, msg.Alert.Title, msg.Alert.Body)
 		if p.ack {
-			ack, err := json.Marshal(domain.DeviceMessage{Type: domain.TypeAck, ID: msg.ID})
-			if err != nil {
-				return err
-			}
-			if err := conn.Write(ctx, websocket.MessageText, ack); err != nil {
-				return fmt.Errorf("acknowledge: %w", err)
-			}
-			return nil
+			p.unconfirmed[msg.ID] = true
+			return acknowledge(ctx, conn, msg.ID)
 		}
 		p.handled++
 	case domain.TypeAcked:
 		p.print("acked id=%d", msg.ID)
-		p.handled++
+		if p.unconfirmed[msg.ID] { // a repeated acknowledgement is answered twice
+			delete(p.unconfirmed, msg.ID)
+			p.handled++
+		}
 	default:
 		p.print("%s", raw)
 	}

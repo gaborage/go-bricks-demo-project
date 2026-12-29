@@ -30,5 +30,6 @@ itself uses the framework's `websocket` package.
 
 ## CLI versions
 
-`GO_BRICKS_REF` and the `seal-event`/`open-event` commands stay on v0.75.0, the last tag
-this repository adopted. Move them with the pin when v0.77.0 is tagged.
+`GO_BRICKS_REF`, the migration CLI's version, stays on v0.75.0, the last tag this
+repository adopted. Move it when v0.77.0 is tagged. The `seal-event` and `open-event`
+commands follow the version in `go.mod`, so they already run the candidate.
