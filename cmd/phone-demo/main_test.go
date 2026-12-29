@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -15,7 +16,7 @@ import (
 
 func quietPhone(url string) *phone {
 	return &phone{url: "ws" + strings.TrimPrefix(url, "http"), ack: true, reconnect: true,
-		ackRetry: 10 * time.Millisecond, print: func(string, ...any) {}}
+		ackRetry: 10 * time.Millisecond, unconfirmed: map[int64]bool{}, print: func(string, ...any) {}}
 }
 
 func TestPhoneAcknowledgesThenStops(t *testing.T) {
@@ -63,6 +64,39 @@ func TestPhoneRepeatsAnAcknowledgementUntilItIsConfirmed(t *testing.T) {
 	p := quietPhone(srv.URL)
 	p.count = 1
 	require.NoError(t, p.serve(t.Context()))
+	assert.Equal(t, 1, p.handled)
+}
+
+func TestPhoneConfirmsAfterADropAnAcknowledgementTheServerStored(t *testing.T) {
+	var calls atomic.Int32
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		conn, err := websocket.Accept(w, r, nil)
+		if !assert.NoError(t, err) {
+			return
+		}
+		defer func() { _ = conn.CloseNow() }()
+		first := calls.Add(1) == 1
+		if first {
+			assert.NoError(t, conn.Write(r.Context(), websocket.MessageText, []byte(`{"type":"alert","id":3,"alert":{"id":3}}`)))
+		}
+		_, raw, err := conn.Read(r.Context())
+		assert.NoError(t, err)
+		assert.JSONEq(t, `{"type":"ack","id":3}`, string(raw))
+		if first {
+			return // dropped before "acked"; the alert is no longer pending
+		}
+		assert.NoError(t, conn.Write(r.Context(), websocket.MessageText, []byte(`{"type":"acked","id":3}`)))
+		for err == nil {
+			_, _, err = conn.Read(r.Context())
+		}
+	}))
+	defer srv.Close()
+
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	p := quietPhone(srv.URL)
+	p.count = 1
+	require.NoError(t, p.serve(ctx))
 	assert.Equal(t, 1, p.handled)
 }
 

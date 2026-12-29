@@ -62,7 +62,7 @@ type phone struct {
 	print     func(format string, args ...any)
 
 	handled     int            // alerts acknowledged, or only shown when ack is off
-	unconfirmed map[int64]bool // acknowledged on this connection, not yet answered with "acked"
+	unconfirmed map[int64]bool // acknowledged, not yet answered with "acked"; kept across a drop
 }
 
 func main() {
@@ -97,6 +97,7 @@ func run() bool {
 		p := &phone{
 			url: strings.TrimSuffix(*base, "/") + "/devices/" + url.PathEscape(*device) + "/live",
 			ack: *ack, count: *count, send: *send, reconnect: *reconnect, wait: *wait, ackRetry: ackRetry,
+			unconfirmed: map[int64]bool{},
 			print: func(format string, args ...any) {
 				printing.Lock()
 				defer printing.Unlock()
@@ -158,7 +159,6 @@ func (p *phone) connect(ctx context.Context) error {
 			return fmt.Errorf("send: %w", err)
 		}
 	}
-	p.unconfirmed = map[int64]bool{}
 	messages := make(chan []byte)
 	lost := make(chan error, 1)
 	ctx, stop := context.WithCancel(ctx)
