@@ -187,7 +187,7 @@ stop_app
 check "every phone saw 1001" "$LIMIT" "$(await "$LIMIT" 'closed code=1001' "$LOG_DIR/phones.log")"
 spread="$(grep 'closed code=1001' "$LOG_DIR/phones.log" | awk -F'[: ]' '
     { t = $1*3600 + $2*60 + $3; if (NR == 1) first = t; last = t }
-    END { d = last - first; if (d < 0) d += 86400; printf "%.1f", d }')"
+    END { d = last - first; if (d < 0) d += 86400; printf "%.3f", d }')"
 check "the closes are spread over at least a second (${spread}s)" "yes" \
     "$(awk -v s="$spread" 'BEGIN { print (s >= 1) ? "yes" : "no" }')"
 start_app
