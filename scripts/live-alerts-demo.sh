@@ -160,9 +160,11 @@ timeout 20 "$PHONE_BIN" -url "$WS" -device "$DEVICE" -count 1 >"$LOG_DIR/live.lo
 PHONES_PID=$!
 await 1 ' connected$' "$LOG_DIR/live.log" >/dev/null
 queue "while connected"; second="$ALERT_ID"
-wait "$PHONES_PID" || true
+rc=0
+wait "$PHONES_PID" || rc=$? # 124 when the time ran out before "acked"
 PHONES_PID=""
-check "an alert queued while connected arrives" "yes" "$(has "$(cat "$LOG_DIR/live.log")" "alert id=$second ")"
+check "an alert queued while connected is confirmed in time" "0" "$rc"
+check "and it is the one queued" "yes" "$(has "$(cat "$LOG_DIR/live.log")" "alert id=$second ")"
 check "the acknowledged one was not sent again" "no" "$(has "$(cat "$LOG_DIR/live.log")" "alert id=$first ")"
 
 section "3/5  Messages from the phone"
