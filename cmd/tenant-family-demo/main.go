@@ -18,6 +18,7 @@ import (
 	"github.com/gaborage/go-bricks-demo-project/internal/routepolicy"
 	"github.com/gaborage/go-bricks/app"
 	"github.com/gaborage/go-bricks/config"
+	"github.com/gaborage/go-bricks/logger"
 	"github.com/knadh/koanf/parsers/yaml"
 	"github.com/knadh/koanf/providers/file"
 	"github.com/knadh/koanf/v2"
@@ -46,14 +47,20 @@ func main() {
 
 	application, log, err := app.NewWithOptions(newAppOptions(*configFile))
 	if err != nil {
-		log.Fatal().Err(err).Msg("Failed to initialize application")
+		fatal(log, err, "Failed to initialize application")
 	}
 	if err := application.RegisterModule(partnerportal.NewModule()); err != nil {
-		log.Fatal().Err(err).Msg("Failed to register module")
+		fatal(log, err, "Failed to register module")
 	}
 	if err := application.Run(); err != nil {
-		log.Fatal().Err(err).Msg("Failed to start application")
+		fatal(log, err, "Failed to start application")
 	}
+}
+
+// fatal logs a startup failure and exits. log is usable even when the application
+// failed to build: app.NewWithOptions always returns a logger.
+func fatal(log logger.Logger, err error, msg string) {
+	log.Fatal().Err(err).Msg(msg)
 }
 
 // newAppOptions loads the binary's own config file and installs the same

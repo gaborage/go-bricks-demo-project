@@ -489,7 +489,7 @@ curl -G -s "http://localhost:3100/loki/api/v1/query" --data-urlencode 'query={se
 ## Observability Container Health and Image Pins
 ```bash
 # The local-profile collector is Grafana Alloy (go-bricks-alloy). The image ships
-# bash but no wget or curl, so its healthcheck sends GET /-/ready over bash's
+# bash but no HTTP client, so its healthcheck sends GET /-/ready over bash's
 # /dev/tcp and `docker ps` shows it healthy once every component is up. By hand:
 curl -s http://localhost:12345/-/ready        # "Alloy is ready."
 docker logs go-bricks-alloy | tail -20
