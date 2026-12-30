@@ -197,10 +197,11 @@ curl -s -o /dev/null --max-time 2 "$BASE_URL/" || rc=$?
 # already; forcing it keeps the proof independent of that rule. LOG_LEVEL=info:
 # the [server.paths] line is INFO and C73.33's escalation is read at info.
 env -u DEBUG \
-    APP_ENV="${APP_ENV:-development}" \
+    APP_ENV=development \
     CORS_DEV_WILDCARD=true \
     CUSTOM_LOGPROOF_ENABLED=true \
     SERVER_PORT="$APP_PORT" \
+    SERVER_PATH_BASE="$API_BASE_PATH" \
     LOG_OUTPUT_FORMAT=json \
     LOG_LEVEL=info \
     "$APP_BIN" >"$APP_LOG" 2>&1 &

@@ -21,12 +21,17 @@ The `make loadtest-*` targets are listed by `make help`. This page covers the
 scenarios whose results need more than their script's header to read, one
 section each. The products scenarios behind `loadtest-smoke`, `loadtest-crud`,
 `loadtest-read`, `loadtest-ramp`, `loadtest-spike` and `loadtest-sustained` are
-described in the header comment of their script under `loadtests/`, and the
-knobs that tune them are in `config.development.yaml`:
+described in the header comment of their script under `loadtests/`. These keys
+tune them:
 
+- Rate limiting: `app.rate.limit` and `app.rate.burst`, set in
+  `config.development.yaml`
 - Database pool: `database.pool.max.connections`
-- Rate limiting: `app.rate.limit` and `app.rate.burst`
 - Slow query detection: `database.query.slow.threshold`
+
+The last two run on the framework defaults. Add them to
+`config.development.yaml`, or set `DATABASE_POOL_MAX_CONNECTIONS` and
+`DATABASE_QUERY_SLOW_THRESHOLD`, to override them.
 
 To compare framework versions with each other (controls, run order,
 statistics and abort criteria, plus the `cmd/perf-report` generator), see

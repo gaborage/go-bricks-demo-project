@@ -469,17 +469,20 @@ make run
 ## Grafana Not Showing Logs
 ```bash
 # Symptom: Loki datasource works but no logs appear in dashboards
-# Solution 1: Check Grafana Alloy, the local collector, is running and exporting logs
+# Solution 1: Log export is off by default, also with traces and metrics on. Restart the
+# API with the variables in wiki/OBSERVABILITY.md, "Log Collection Architecture"
+
+# Solution 2: Check Grafana Alloy, the local collector, is running and exporting logs
 docker logs go-bricks-alloy
 
-# Solution 2: Verify Loki is receiving data
+# Solution 3: Verify Loki is receiving data
 curl http://localhost:3100/ready
 curl http://localhost:3100/metrics | grep loki_ingester_streams_created_total
 
-# Solution 3: Ensure application is running and generating logs
+# Solution 4: Ensure application is running and generating logs
 docker ps | grep go-bricks
 
-# Solution 4: Test Loki query manually
+# Solution 5: Test Loki query manually
 curl -G -s "http://localhost:3100/loki/api/v1/query" --data-urlencode 'query={service_name="go-bricks-demo-project"}' | jq
 ```
 

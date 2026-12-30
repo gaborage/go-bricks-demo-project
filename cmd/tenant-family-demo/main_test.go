@@ -99,6 +99,8 @@ func bootUntilRoutes(t *testing.T, module app.Module) (routes []server.RouteDesc
 // The table the binary really registers passes the simulator policy, and holds the
 // four partner portal routes.
 func TestRouteTablePassesSimulatorPolicy(t *testing.T) {
+	t.Setenv("APP_ENV", "development")
+
 	routes, policyErr, runErr := bootUntilRoutes(t, partnerportal.NewModule())
 
 	require.ErrorIs(t, runErr, errRouteTableSeen)
@@ -155,6 +157,8 @@ func (m trespassModule) RegisterRoutes(hr *server.HandlerRegistry, r server.Rout
 }
 
 func TestTrespassIntoFamilyFailsStartup(t *testing.T) {
+	t.Setenv("APP_ENV", "development")
+
 	routes, _, runErr := bootUntilRoutes(t, trespassModule{partnerportal.NewModule()})
 
 	require.ErrorIs(t, runErr, server.ErrDuplicateRoute)
@@ -170,6 +174,8 @@ func (globalMiddlewareModule) GlobalMiddleware() []server.MiddlewareFunc {
 }
 
 func TestGlobalMiddlewareBesideFamilyFailsStartup(t *testing.T) {
+	t.Setenv("APP_ENV", "development")
+
 	routes, _, runErr := bootUntilRoutes(t, globalMiddlewareModule{partnerportal.NewModule()})
 
 	require.ErrorIs(t, runErr, server.ErrTenantFamilyWithGlobalMiddleware)

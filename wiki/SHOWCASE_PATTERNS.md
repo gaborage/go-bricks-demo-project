@@ -25,11 +25,13 @@ Every new database connection has its session timezone set to a configured IANA 
 
 The framework applies the setting per *physical* connection (PostgreSQL via pgx `RuntimeParams` in the StartupMessage), so pool members spawned later for growth or after drops don't drift back to the server default — a real bug a one-shot `SET TIME ZONE` after `sql.Open` would have.
 
-Demo config in [config.yml](../config.yml) — default DB uses `UTC`, the `analytics` named DB uses `Asia/Tokyo` to make the per-DB enforcement visible:
+Demo config in [config.yml](../config.yml) — default DB uses `UTC`, the `analytics` named DB uses `Asia/Tokyo` to make the per-DB enforcement visible.
+
+The setting belongs to the app's connections, not to the server, so a plain `psql` session shows the server's own default. `PGTZ` makes `psql` send the timezone when it connects, as the framework does:
 
 ```bash
-psql -h localhost -p 5432 -U postgres -d postgres -c "SHOW TIMEZONE;"   # → UTC
-psql -h localhost -p 5433 -U postgres -d analytics -c "SHOW TIMEZONE;"  # → Asia/Tokyo
+psql -h localhost -p 5433 -U postgres -d analytics -c "SHOW TIMEZONE;"                  # → the server default
+PGTZ=Asia/Tokyo psql -h localhost -p 5433 -U postgres -d analytics -c "SHOW TIMEZONE;"  # → Asia/Tokyo, as the app sees it
 ```
 
 See [ADR-016](https://github.com/gaborage/go-bricks/blob/main/wiki/adr_016_database_session_timezone.md) for the full rationale (incl. Oracle implementation, accepted values, rejected alternatives).
