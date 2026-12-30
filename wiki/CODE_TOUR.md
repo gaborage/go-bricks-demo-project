@@ -145,13 +145,20 @@ Experience the application running:
 5. **Inspect generated metrics:**
    ```bash
    # The app pushes metrics over OTLP only; it serves no /metrics. config.development.yaml
-   # has no observability block, so turn the export on for the run (Alloy listens on 4317):
+   # has no observability block, so stop the API from step 2 (Ctrl+C) and start it again
+   # with the export on (Alloy listens on 4317):
    OBSERVABILITY_ENABLED=true OBSERVABILITY_SERVICE_NAME=go-bricks-demo-project \
    OBSERVABILITY_TRACE_ENDPOINT=localhost:4317 OBSERVABILITY_TRACE_PROTOCOL=grpc OBSERVABILITY_TRACE_INSECURE=true \
    OBSERVABILITY_METRICS_ENDPOINT=localhost:4317 OBSERVABILITY_METRICS_PROTOCOL=grpc OBSERVABILITY_METRICS_INSECURE=true \
    make run
-   # Alloy remote-writes them to Prometheus under job="go-bricks-demo-project":
-   curl -s 'http://localhost:9090/api/v1/label/__name__/values?match[]={job="go-bricks-demo-project"}' | jq
+   ```
+
+   `make run` keeps its terminal, so query from another one while the API runs. Alloy
+   remote-writes the metrics to Prometheus under `job="go-bricks-demo-project"`:
+
+   ```bash
+   curl -sG http://localhost:9090/api/v1/label/__name__/values \
+     --data-urlencode 'match[]={job="go-bricks-demo-project"}' | jq
    ```
 
 6. **Run load test:**

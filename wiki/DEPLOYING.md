@@ -122,7 +122,8 @@ commented out:
   v0.75.0 a missing name or any other invalid observability value fails startup.
 - `OBSERVABILITY_TRACE_EXPORT_TIMEOUT` and `OBSERVABILITY_METRICS_EXPORT_TIMEOUT`:
   they default to 60s when `OBSERVABILITY_ENVIRONMENT` is set to anything but
-  `development` (`APP_ENV` does not count), and since v0.75.0 that bounds gRPC
+  `development` (`APP_ENV` does not count) and the signal's endpoint is not
+  `stdout`; otherwise they default to 10s. Since v0.75.0 the value bounds gRPC
   exports too (it was 10s). Set `10s` to keep the old bound when the collector
   is down.
 - `OBSERVABILITY_SHUTDOWN_TIMEOUT`: the final telemetry flush, 5s by default,

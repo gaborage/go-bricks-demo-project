@@ -270,12 +270,14 @@ fi
 
 LAUNCHED_AT="$(date +%s)"
 for i in 0 1; do
-    # Same binary, same config files; only the port and the hold
-    # differ from `make run`. env -u DEBUG mirrors its `unset DEBUG`.
+    # Same binary, same config files; only the port, the base path (when
+    # API_BASE_PATH is set) and the hold differ from `make run`. env -u DEBUG
+    # mirrors its `unset DEBUG`.
     env -u DEBUG \
         APP_ENV="${APP_ENV:-development}" \
         CORS_DEV_WILDCARD=true \
         SERVER_PORT="${PORTS[$i]}" \
+        SERVER_PATH_BASE="$API_BASE_PATH" \
         CUSTOM_PRODUCTS_REPORT_HOLD="$HOLD" \
         "$APP_BIN" >"${LOGS[$i]}" 2>&1 &
     PIDS+=("$!")

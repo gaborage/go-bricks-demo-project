@@ -156,7 +156,7 @@ check "the acknowledgement is confirmed" "yes" "$(has "$out" "acked id=$first$")
 
 timeout 20 "$PHONE_BIN" -url "$WS" -device "$DEVICE" -count 1 >"$LOG_DIR/live.log" 2>&1 &
 PHONES_PID=$!
-await 1 ' connected$' "$LOG_DIR/live.log" >/dev/null
+(( $(await 1 ' connected$' "$LOG_DIR/live.log") >= 1 )) || fail "$DEVICE did not connect: $(cat "$LOG_DIR/live.log")"
 queue "while connected"; second="$ALERT_ID"
 rc=0
 wait "$PHONES_PID" || rc=$? # 124 when the time ran out before "acked"

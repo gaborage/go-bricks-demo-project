@@ -2,12 +2,14 @@ package logproof
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"os"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -42,13 +44,6 @@ func TestFrameworkLinesThroughARealServer(t *testing.T) {
 	assert.Equal(t, "[server.paths] inbound paths render from the matched route template "+
 		"rule=masked_route_template listener=application token=REDACTED unmatched=REDACTED",
 		str(paths[0], "message"))
-
-	// No line carries the path token.
-	for _, l := range lines {
-		raw, err := json.Marshal(l)
-		require.NoError(t, err)
-		assert.NotContains(t, string(raw), pathToken, "a log line printed the path token")
-	}
 
 	t.Run("WARN through the request context keeps an escalated access line", func(t *testing.T) {
 		access := accessLine(t, lines, basePath+handlers.WarnPath)
@@ -105,12 +100,14 @@ func TestFrameworkLinesThroughARealServer(t *testing.T) {
 }
 
 // runRequests starts the server, sends the four requests, stops it, and returns
-// every JSON line the logger wrote meanwhile.
+// every JSON line the logger wrote meanwhile. It also checks that no output, JSON
+// or not, carries the path token.
 func runRequests(t *testing.T) []map[string]any {
 	t.Helper()
 
 	logFile, err := os.CreateTemp(t.TempDir(), "server-*.log")
 	require.NoError(t, err)
+	t.Cleanup(func() { _ = logFile.Close() })
 
 	// logger.New binds os.Stdout as it is at construction, so the swap lasts only
 	// for that call.
@@ -141,12 +138,35 @@ func runRequests(t *testing.T) []map[string]any {
 	srv := server.New(cfg, log)
 	m.RegisterRoutes(server.NewHandlerRegistry(cfg), srv.ModuleGroup())
 
-	startErr := make(chan error, 1)
-	go func() { startErr <- srv.Start() }()
+	// stop runs once: at the end of the requests, or as cleanup when a check fails
+	// first. Cleanups run last in, first out, so the server stops before logFile closes.
+	var startErr error
+	stopped := make(chan struct{})
+	stop := sync.OnceValue(func() error {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := srv.Shutdown(ctx); err != nil {
+			return err
+		}
+		select {
+		case <-stopped:
+		case <-ctx.Done():
+			return ctx.Err()
+		}
+		if errors.Is(startErr, http.ErrServerClosed) {
+			return nil
+		}
+		return startErr
+	})
+	t.Cleanup(func() { _ = stop() })
+	go func() {
+		defer close(stopped)
+		startErr = srv.Start()
+	}()
 	select {
 	case <-srv.ReadyCh():
-	case err := <-startErr:
-		t.Fatalf("server did not start: %v", err)
+	case <-stopped:
+		t.Fatalf("server did not start: %v", startErr)
 	case <-time.After(10 * time.Second):
 		t.Fatal("server did not start within 10s")
 	}
@@ -169,24 +189,19 @@ func runRequests(t *testing.T) []map[string]any {
 		assert.Equal(t, want, resp.StatusCode, path)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-	require.NoError(t, srv.Shutdown(ctx))
-	if err := <-startErr; err != nil && !errors.Is(err, http.ErrServerClosed) {
-		t.Fatalf("server stopped with an error: %v", err)
-	}
+	require.NoError(t, stop())
 
-	return readJSONLines(t, logFile.Name())
+	raw, err := os.ReadFile(logFile.Name())
+	require.NoError(t, err)
+	assert.NotContains(t, string(raw), pathToken, "the server's output printed the path token")
+	return parseJSONLines(t, raw)
 }
 
-func readJSONLines(t *testing.T, path string) []map[string]any {
+func parseJSONLines(t *testing.T, raw []byte) []map[string]any {
 	t.Helper()
-	f, err := os.Open(path)
-	require.NoError(t, err)
-	defer f.Close()
 
 	var lines []map[string]any
-	sc := bufio.NewScanner(f)
+	sc := bufio.NewScanner(bytes.NewReader(raw))
 	sc.Buffer(make([]byte, 0, 64*1024), 4*1024*1024)
 	for sc.Scan() {
 		var l map[string]any

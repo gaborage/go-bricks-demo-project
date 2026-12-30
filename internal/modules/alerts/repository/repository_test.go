@@ -61,6 +61,10 @@ func TestAcknowledgeIsScopedToTheDevice(t *testing.T) {
 	db.ExpectExec(acknowledgeOK).WillReturnRowsAffected(0)
 	require.NoError(t, over(db).Acknowledge(t.Context(), testDevice, 7), "repeating an acknowledgement is not an error")
 	dbtest.AssertExecExecuted(t, db, acknowledgeOK)
+	execs := db.ExecLog()
+	require.Len(t, execs, 1)
+	require.Len(t, execs[0].Args, 3)
+	assert.Equal(t, []any{int64(7), testDevice}, execs[0].Args[1:], "$2 is the alert, $3 the device")
 }
 
 func TestErrorsReachTheCaller(t *testing.T) {
