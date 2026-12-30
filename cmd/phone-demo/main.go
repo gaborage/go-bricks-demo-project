@@ -128,11 +128,21 @@ func (p *phone) serve(ctx context.Context) error {
 		// A random wait, so phones dropped together do not come back together.
 		wait := time.Duration(rand.Float64() * float64(p.wait)) //nolint:gosec // spreads reconnects, not a secret
 		p.print("reconnecting in=%s", wait.Round(time.Millisecond))
-		select {
-		case <-ctx.Done():
+		if !pause(ctx, wait) {
 			return nil
-		case <-time.After(wait):
 		}
+	}
+}
+
+// pause waits for d and reports whether it did: false means ctx ended first.
+func pause(ctx context.Context, d time.Duration) bool {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return false
+	case <-timer.C:
+		return true
 	}
 }
 
@@ -142,14 +152,7 @@ func (p *phone) connect(ctx context.Context) error {
 	defer cancel()
 	conn, resp, err := websocket.Dial(dialCtx, p.url, nil)
 	if err != nil {
-		if resp != nil && resp.StatusCode != http.StatusSwitchingProtocols {
-			if resp.Body != nil {
-				_, _ = io.Copy(io.Discard, resp.Body)
-				_ = resp.Body.Close()
-			}
-			return &refusedError{status: resp.StatusCode}
-		}
-		return fmt.Errorf("connect: %w", err)
+		return dialError(resp, err)
 	}
 	defer func() { _ = conn.CloseNow() }()
 	p.print("connected")
@@ -184,6 +187,19 @@ func (p *phone) connect(ctx context.Context) error {
 			}
 		}
 	}
+}
+
+// dialError explains a failed Dial: a refusal when the server answered with another
+// status, otherwise the error itself. resp is nil when the server never answered.
+func dialError(resp *http.Response, err error) error {
+	if resp == nil || resp.StatusCode == http.StatusSwitchingProtocols {
+		return fmt.Errorf("connect: %w", err)
+	}
+	if resp.Body != nil {
+		_, _ = io.Copy(io.Discard, resp.Body)
+		_ = resp.Body.Close()
+	}
+	return &refusedError{status: resp.StatusCode}
 }
 
 // read passes on every message until the connection ends, and says why it ended.

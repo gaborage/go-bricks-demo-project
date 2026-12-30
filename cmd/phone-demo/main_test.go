@@ -122,3 +122,14 @@ func TestPhoneComesBackAfterADropButNotAfterARefusal(t *testing.T) {
 	assert.Equal(t, http.StatusForbidden, refused.status)
 	assert.Equal(t, int32(3), calls.Load())
 }
+
+func TestDialErrorTellsARefusalFromAServerThatNeverAnswered(t *testing.T) {
+	var refused *refusedError
+
+	require.ErrorAs(t, dialError(&http.Response{StatusCode: http.StatusForbidden}, assert.AnError), &refused)
+	assert.Equal(t, http.StatusForbidden, refused.status)
+
+	unanswered := dialError(nil, assert.AnError)
+	require.ErrorIs(t, unanswered, assert.AnError)
+	assert.NotErrorAs(t, unanswered, &refused)
+}

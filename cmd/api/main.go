@@ -24,7 +24,7 @@ func main() {
 	// Create application instance with environment-based configuration
 	application, log, err := app.NewWithOptions(newAppOptions())
 	if err != nil {
-		log.Fatal().Err(err).Msg("Failed to initialize application")
+		fatal(log, err, "Failed to initialize application")
 	}
 
 	// Concrete handles kept so the products → activity seam can be wired below.
@@ -35,7 +35,7 @@ func main() {
 	modulesToLoad := getModulesToLoad(productsModule, activityModule)
 
 	if err := registerModules(application, modulesToLoad, log); err != nil {
-		log.Fatal().Err(err).Msg("Failed to register modules")
+		fatal(log, err, "Failed to register modules")
 	}
 
 	// Cross-module wiring. It happens HERE, at the composition root, because the
@@ -59,8 +59,14 @@ func main() {
 	}
 
 	if err := application.Run(); err != nil {
-		log.Fatal().Err(err).Msg("Failed to start application")
+		fatal(log, err, "Failed to start application")
 	}
+}
+
+// fatal logs a startup failure and exits. log is usable even when the application
+// failed to build: app.NewWithOptions always returns a logger.
+func fatal(log logger.Logger, err error, msg string) {
+	log.Fatal().Err(err).Msg(msg)
 }
 
 type ModuleConfig struct {
