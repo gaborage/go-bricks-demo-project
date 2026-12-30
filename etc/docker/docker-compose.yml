@@ -1,9 +1,16 @@
 # Go Bricks Demo Project - Docker Compose Setup
+#
+# Every service drops all Linux capabilities. The cap_add lists are what the
+# postgres and rabbitmq entrypoints need: they start as root, take ownership of
+# the data volume, then switch to the service user. Alloy runs as root on a data
+# directory another user owns, so it needs DAC_OVERRIDE to write there.
 services:
   # PostgreSQL Database
   postgres:
     image: postgres:18-alpine
     container_name: go-bricks-postgres
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     ports:
       - "127.0.0.1:5432:5432"
     environment:
@@ -27,6 +34,8 @@ services:
   postgres-analytics:
     image: postgres:18-alpine
     container_name: go-bricks-postgres-analytics
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     ports:
       - "127.0.0.1:5433:5432"  # Different host port to avoid conflict with main postgres
     environment:
@@ -49,6 +58,8 @@ services:
   rabbitmq:
     image: rabbitmq:4-management-alpine
     container_name: go-bricks-rabbitmq
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     ports:
       - "127.0.0.1:5672:5672"   # AMQP port
       - "127.0.0.1:15672:15672" # Management UI
@@ -87,6 +98,7 @@ services:
   flyway:
     image: flyway/flyway:11-alpine
     container_name: go-bricks-flyway
+    cap_drop: [ALL]
     command: info  # Default command (can be overridden)
     environment:
       - FLYWAY_URL=jdbc:postgresql://postgres:5432/postgres
@@ -109,6 +121,7 @@ services:
   flyway-analytics:
     image: flyway/flyway:11-alpine
     container_name: go-bricks-flyway-analytics
+    cap_drop: [ALL]
     command: info  # Default command (can be overridden)
     environment:
       - FLYWAY_URL=jdbc:postgresql://postgres-analytics:5432/analytics
@@ -138,6 +151,7 @@ services:
   otel-collector-newrelic:
     image: otel/opentelemetry-collector-contrib:0.161.0
     container_name: go-bricks-otel-collector-newrelic
+    cap_drop: [ALL]
     command: ["--config=/etc/otel-collector-newrelic.yaml"]
     ports:
       - "127.0.0.1:4317:4317"   # OTLP gRPC receiver
@@ -164,6 +178,8 @@ services:
   grafana-alloy:
     image: grafana/alloy:v1.19.2
     container_name: go-bricks-alloy
+    cap_drop: [ALL]
+    cap_add: [DAC_OVERRIDE]
     command:
       - "run"
       - "--server.http.listen-addr=0.0.0.0:12345"
@@ -193,6 +209,7 @@ services:
   prometheus:
     image: prom/prometheus:v3.14.0
     container_name: go-bricks-prometheus
+    cap_drop: [ALL]
     ports:
       - "127.0.0.1:9090:9090"   # Prometheus UI
     volumes:
@@ -218,6 +235,7 @@ services:
   grafana:
     image: grafana/grafana:13.2.2
     container_name: go-bricks-grafana
+    cap_drop: [ALL]
     ports:
       - "127.0.0.1:3000:3000"   # Grafana UI
     environment:
@@ -240,6 +258,7 @@ services:
   tempo:
     image: grafana/tempo:2.9.0
     container_name: go-bricks-tempo
+    cap_drop: [ALL]
     command: ["-config.file=/etc/tempo.yaml"]
     ports:
       - "127.0.0.1:3200:3200"   # Tempo HTTP API (for Grafana datasource and TraceQL queries)
@@ -258,6 +277,7 @@ services:
   loki:
     image: grafana/loki:3.7.8
     container_name: go-bricks-loki
+    cap_drop: [ALL]
     ports:
       - "127.0.0.1:3100:3100"   # Loki API / OTLP HTTP
       - "127.0.0.1:9096:9096"   # Loki gRPC
