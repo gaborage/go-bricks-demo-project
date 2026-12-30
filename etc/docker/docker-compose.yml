@@ -1,16 +1,15 @@
 # Go Bricks Demo Project - Docker Compose Setup
 #
-# Every service drops all Linux capabilities. The cap_add lists are what the
-# postgres and rabbitmq entrypoints need: they start as root, take ownership of
-# the data volume, then switch to the service user. Alloy runs as root on a data
-# directory another user owns, so it needs DAC_OVERRIDE to write there.
+# Every service drops all Linux capabilities. Postgres, RabbitMQ and Alloy
+# images start as root by default; `user:` starts them as their own service user
+# instead, so they need no capability back.
 services:
   # PostgreSQL Database
   postgres:
     image: postgres:18-alpine
     container_name: go-bricks-postgres
+    user: postgres
     cap_drop: [ALL]
-    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     ports:
       - "127.0.0.1:5432:5432"
     environment:
@@ -34,8 +33,8 @@ services:
   postgres-analytics:
     image: postgres:18-alpine
     container_name: go-bricks-postgres-analytics
+    user: postgres
     cap_drop: [ALL]
-    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     ports:
       - "127.0.0.1:5433:5432"  # Different host port to avoid conflict with main postgres
     environment:
@@ -58,8 +57,8 @@ services:
   rabbitmq:
     image: rabbitmq:4-management-alpine
     container_name: go-bricks-rabbitmq
+    user: rabbitmq
     cap_drop: [ALL]
-    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
     ports:
       - "127.0.0.1:5672:5672"   # AMQP port
       - "127.0.0.1:15672:15672" # Management UI
@@ -178,8 +177,8 @@ services:
   grafana-alloy:
     image: grafana/alloy:v1.19.2
     container_name: go-bricks-alloy
+    user: alloy
     cap_drop: [ALL]
-    cap_add: [DAC_OVERRIDE]
     command:
       - "run"
       - "--server.http.listen-addr=0.0.0.0:12345"
@@ -191,7 +190,8 @@ services:
       - "127.0.0.1:12345:12345" # Alloy UI (new!)
     volumes:
       - ./alloy/config.alloy:/etc/alloy/config.alloy:ro
-      - alloy_data:/var/lib/alloy/data
+      # Not alloy_data: volumes under that name hold files owned by root.
+      - alloy_state:/var/lib/alloy/data
     networks:
       - app-network
     # The image (Ubuntu based) ships bash but neither wget nor curl, so the probe
@@ -303,7 +303,7 @@ volumes:
     driver: local
   loki_data:
     driver: local
-  alloy_data:
+  alloy_state:
     driver: local
   tempo_data:
     driver: local
